@@ -79,10 +79,7 @@ static partial class TypeLibraryGenerator
 	[TypeRef("Aspire.Hosting.ApplicationModel", 1)]
 	static readonly TypeIdentity IResourceBuilder = default;
 
-	[TypeRef("Aspire.Hosting.ApplicationModel")]
-	static readonly TypeIdentity ProjectResource = default;
-
-	// Aspire 17 Project V2. Declared by metadata name so a 13.6 consumer that does not reference
+	// Aspire 17 Project V2. Declared by metadata name so a consumer that does not reference
 	// Aspire.Hosting.Dotnet simply never resolves it.
 	[TypeRef("Aspire.Hosting.Dotnet")]
 	static readonly TypeIdentity DotnetProjectResource = default;
@@ -116,9 +113,6 @@ static partial class TypeLibraryGenerator
 
 	[TypeRef("System.Collections.Generic", 1)]
 	static readonly TypeIdentity IEnumerable = default;
-
-	[TypeRef("Aspire.Hosting")]
-	static readonly TypeIdentity IProjectMetadata = default;
 
 	[TypeRef("Aspire.Hosting.ApplicationModel")]
 	static readonly TypeIdentity ResourceAnnotations = default;

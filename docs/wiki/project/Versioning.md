@@ -22,12 +22,18 @@ The runtime targets **`.NET 10`** and **`.NET 11`** and nothing lower, so a cons
 `net10.0` or `net11.0` AppHost. The package ships `lib/net10.0` (the floor) and `lib/net11.0` (the
 newest leg); there is no `net8.0` or `net9.0` leg to fall back to.
 
-Raising the floor is a MAJOR version, because a consumer on an older framework cannot take the
-package at all. Adding a framework is additive, but the new leg does **not** get to raise the
-dependency floor: both legs declare the lowest-compatible `Microsoft.Extensions.*` 10.x band, because
-the floor a published package declares becomes the floor every consumer inherits. The net11.0 leg
-consumes the net10.0 assets of those packages deliberately. `PackageToolchainTests` fails the build
-if a `Microsoft.Extensions.*` reference drifts into the 11.x band.
+The package targets **Aspire 17** (`Aspire.Hosting` 17.0.2) and nothing older. **Version 3.0.0 removed
+Aspire 13 support** - a breaking change, because a 13.x AppHost cannot consume the package. Project
+resources use `DotnetProjectResource` with `ProjectPath`; the legacy `Projects.*` / `AddProject<T>` form
+now reports SG0016. See [Upgrading to 3.0](Release-Notes.md#upgrading-to-30) and
+[Migrating from Aspire 13](../concepts/Project-Resources.md#migrating-from-aspire-13).
+
+Raising the .NET or Aspire floor is a MAJOR version, because a consumer on an older framework or
+Aspire line cannot take the package at all. Adding a framework is additive: the `net10.0` leg keeps
+the `.NET 10` `Microsoft.Extensions.*` 10.x servicing band so the floor a published package declares
+never raises a .NET 10 consumer's packages, while the `net11.0` leg consumes the 11.x band the .NET 11
+framework supplies. `PackageToolchainTests` fails the build if a reference drifts out of its
+target framework's band.
 
 The Roslyn components (`SourceGeneration`, `SourceGeneration.CodeFixes`) target `netstandard2.0`
 regardless: a generator runs inside the compiler and IDE host, where the consumer's target framework
@@ -39,13 +45,13 @@ Once a version is stable, the following are treated as public contracts:
 
 - The attributes `[HostKit]`, `[ResourceDefinition]`, and `[ResourceDefinition<TResource>]`,
   including their named arguments (`Name`, `PropertyName`, `ExtensionMethodName`, `GenerateOptions`,
-  `Mode`, `Parent`, `ProjectPath`).
+  `Mode`, `Parent`, `ProjectPath`, `ResourcePath`).
 - The runtime types and members consumed by AppHost code (`HostKitBase`, `ResourceKitBase`,
   `ResourceKitMode`, `OptionsHelper`, and the `IResourceBuilder`/`WithEnvironment` extensions).
 - The names and shapes of generated members (`BuildResource`, `ConfigureResource`,
   `IsResourceEnabled`, `Mode`, generated host properties, generated options types, and the generated
   `Add<HostKit>()` extension method).
-- The diagnostic IDs `SG0001`–`SG0020`, their meanings, and their severities.
+- The diagnostic IDs `SG0001`–`SG0046`, their meanings, and their severities.
 
 Renaming or removing any of these requires a MAJOR version and a documented migration path.
 

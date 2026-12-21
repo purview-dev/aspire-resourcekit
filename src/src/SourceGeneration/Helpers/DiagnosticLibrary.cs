@@ -178,7 +178,7 @@ static class DiagnosticLibrary
 	public static readonly DiagnosticDescriptor ProjectResourceKitBaseMismatch = new(
 		id: "SG0019",
 		title: "Project resource kit base must use the declared project resource type",
-		messageFormat: "The '{0}' resource kit declares a project but its explicit base class '{1}' does not use ProjectResource or DotnetProjectResource",
+		messageFormat: "The '{0}' resource kit declares a project but its explicit base class '{1}' does not use DotnetProjectResource",
 		category: Category,
 		defaultSeverity: DiagnosticSeverity.Warning,
 		isEnabledByDefault: true,
@@ -188,11 +188,11 @@ static class DiagnosticLibrary
 	public static readonly DiagnosticDescriptor ProjectPathRequiresDotnetProjectResource = new(
 		id: "SG0041",
 		title: "ProjectPath requires a DotnetProjectResource",
-		messageFormat: "'{0}' sets ProjectPath, which is only used with [ResourceDefinition<DotnetProjectResource>] (Aspire 17+); the declared resource is '{1}'",
+		messageFormat: "'{0}' sets ProjectPath, which is only used with [ResourceDefinition<DotnetProjectResource>]; the declared resource is '{1}'",
 		category: Category,
 		defaultSeverity: DiagnosticSeverity.Warning,
 		isEnabledByDefault: true,
-		description: "ProjectPath is the Aspire 17 Project V2 declaration. A ProjectResource (AddProject<T>) or any other resource type does not use it, so the path is ignored. Use ResourcePath for a JavaScript app resource."
+		description: "ProjectPath is the Aspire Project V2 declaration. Any resource type other than DotnetProjectResource does not use it, so the path is ignored. Use ResourcePath for a JavaScript app resource."
 	);
 
 	public static readonly DiagnosticDescriptor ProjectPathAndResourcePathConflict = new(

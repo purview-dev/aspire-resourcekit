@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Aspire.Hosting" />
+		<PackageReference Include="Aspire.Hosting.Testing" />
+		<PackageReference Include="TUnit.Aspire" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\Example.AppHost\Example.AppHost.csproj" />
+		<ProjectReference Include="..\..\src\Example.ManualAppHost\Example.ManualAppHost.csproj" />
+		<ProjectReference Include="..\..\src\Example.ServiceDefaults\Example.ServiceDefaults.csproj" />
+	</ItemGroup>
+</Project>

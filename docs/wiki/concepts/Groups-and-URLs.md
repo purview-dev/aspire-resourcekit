@@ -154,7 +154,7 @@ protected override IResourceBuilder<SqlServerServerResource> BuildResource(IDist
 ## Named URLs
 
 ```csharp
-[ResourceDefinition<Projects.Example_Service>("api")]
+[ResourceDefinition<DotnetProjectResource>("api", ProjectPath = "../Example.Service/Example.Service.csproj")]
 [ResourceUrl("Health", "/health", DisplayText = "Health")]
 [ResourceUrl("Scalar", "/scalar", Endpoint = "http", DisplayLocation = UrlDisplayLocation.DetailsOnly)]
 [EndpointUrl("https", DisplayText = "API")]
@@ -208,7 +208,7 @@ sealed class ExampleHostKit : HostKitBase<ExampleHostKit>
 }
 
 sealed class ExampleAPIKit(ExampleHostKit hostKit)
-    : ResourceKitBase<ExampleHostKit, ProjectResource>(hostKit, "api")
+    : ResourceKitBase<ExampleHostKit, DotnetProjectResource>(hostKit, "api")
 {
     protected override IEnumerable<ResourceKitUrl> Urls =>
         [new() { Url = "/health", DisplayText = "Health" }, new() { Endpoint = "https", DisplayText = "API" }];

@@ -4,7 +4,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
-builder.AddAzureBlobServiceClient(Platform.ResourceKits.AzureStorageBlob);
+builder.AddAzureBlobContainerClient(Platform.ResourceKits.AzureStorageBlobContainer);
 builder.AddAzureNpgsqlDataSource(Platform.ResourceKits.PostgresDb);
 builder.AddRedisClient(Platform.ResourceKits.Redis);
 

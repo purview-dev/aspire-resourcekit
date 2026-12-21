@@ -24,8 +24,8 @@ under `src/tests`:
 | Project | Covers |
 | --- | --- |
 | `ResourceKit.UnitTests` | runtime behaviour of the kit base types, hierarchies, graph validation, run modes, real Aspire models and `OptionsHelper` |
-| `ResourceKit.IntegrationTests` | starts the Aspire 13.6 example AppHosts (`Example.Pre17.*`) and asserts against real resources |
-| `Example17.IntegrationTests` | starts the Aspire 17 example AppHosts (`Example.AppHost17`, `Example.ManualAppHost17`) |
+| `ResourceKit.IntegrationTests` | starts the Aspire 17 example AppHosts (`Example.AppHost`, `Example.ManualAppHost`) and covers custom options and the generated hierarchy model |
+| `Example.IntegrationTests` | starts the Aspire 17 example AppHosts and asserts against real resources and Project V2 |
 | `SourceGeneration.UnitTests` / `SourceGeneration.IntegrationTests` | generator output, diagnostics, suppression, code fixes, caching |
 | `Repository.UnitTests` | the repository itself: authored skills, the architecture policy and its `Purview.BuildSdk` opt-ins |
 
@@ -49,8 +49,8 @@ public sealed class ExampleAppHostFixture<TAppHost> : AspireFixture<TAppHost>
 ```csharp
 using Projects;
 
-[ClassDataSource<ExampleAppHostFixture<Example_Pre17_AppHost>>(Shared = SharedType.PerTestSession)]
-public sealed class ExampleAppHostIntegrationTests(ExampleAppHostFixture<Example_Pre17_AppHost> fixture)
+[ClassDataSource<ExampleAppHostFixture<Example_AppHost>>(Shared = SharedType.PerTestSession)]
+public sealed class ExampleAppHostIntegrationTests(ExampleAppHostFixture<Example_AppHost> fixture)
 {
     [Test]
     public async Task AppHost_WhenServicesStarted_APIIsHealthy(CancellationToken cancellationToken)
@@ -85,7 +85,7 @@ arguments to toggle resources.
 Raw strings work:
 
 ```csharp
-public sealed class CustomOptionsExampleAppHostFixture : AspireFixture<Projects.Example_Pre17_AppHost>
+public sealed class CustomOptionsExampleAppHostFixture : AspireFixture<Projects.Example_AppHost>
 {
     public const string AzureStorageName = "custom-options-azure-storage-example";
 

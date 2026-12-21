@@ -272,10 +272,7 @@ public sealed class ResourceGroupPlacementTests : ResourceKitSourceGeneratorTest
 	// compares equal to the generated LF text.
 	static async Task<string> ReadGoldenAsync(string fileName, CancellationToken cancellationToken) =>
 		(
-			await System.IO.File.ReadAllTextAsync(
-				System.IO.Path.Combine(AppContext.BaseDirectory, "Golden", fileName),
-				cancellationToken
-			)
+			await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Golden", fileName), cancellationToken)
 		).Replace("\r\n", "\n", StringComparison.Ordinal);
 
 	// The emitted stamp is GeneratedCode("HostKitGenerator", "<version>+<commit>").

@@ -8,11 +8,10 @@ consumer-facing dependency is still declared at the .NET 10 servicing band.
 
 | Piece | Version | Why |
 | --- | --- | --- |
-| .NET SDK | `11.0.100` (GA) | C# 15, .NET 11 runtime/tooling; `rollForward: latestFeature` keeps a feature band, not a major |
-| `Purview.BuildSdk` | `2.2.1` | Curated TFM sets, C# 15 defaults, the `net11.0+` memory-safety rules, the bootstrapped `Directory.Build.rsp`, and Aspire 17 AppHost detection |
-| `Aspire.AppHost.Sdk` | `13.6.5` | Includes the `Aspire.Hosting` security fix that `13.6.4` lacked |
+| .NET SDK | `11.0.101` (GA) | C# 15, .NET 11 runtime/tooling; `rollForward: latestFeature` keeps a feature band, not a major |
+| `Purview.BuildSdk` | `2.4.0` | Curated TFM sets, C# 15 defaults, the `net11.0+` memory-safety rules, the bootstrapped `Directory.Build.rsp`, and Aspire 17 AppHost detection |
 | `Purview.SourceGeneratorFramework` | `2.1.0` | Generator/runtime split; analyzer stays on `netstandard2.0` |
-| `TUnit` | `1.83.0` | Has `net10.0` and `net11.0` assets, so each test leg runs a first-class build |
+| `TUnit` | `1.95.8` | Has `net10.0` and `net11.0` assets, so each test leg runs a first-class build |
 | `Microsoft.SourceLink.GitHub` | `11.0.100` | Build-time only; matches the SDK band |
 
 `Purview.BuildSdk` 2.x resolves the build from its `Current` set, `net10.0;net11.0`. The runtime
@@ -21,20 +20,18 @@ package therefore ships `lib/net10.0` and `lib/net11.0`. The two Roslyn componen
 
 ## Aspire 17 support
 
-The published package declares the `Aspire.Hosting` **13.6.5** floor. Aspire 17's Project V2
-(`DotnetProjectResource` / `AddDotnetProject`) is additive: the generator resolves the type by metadata
-name, so a 13.6 consumer that never references `Aspire.Hosting.Dotnet` is unaffected, and a 17 consumer
-resolves its own `Aspire.Hosting`. `Directory.Packages.props` keeps `AspireVersion` at 13.6.5 for the
-library and sets `Aspire17Version` at 17.0.0 for the generator tests and the Project V2
-`verify-consumers` build. `just verify-consumers` builds both a 13.6 and a 17 consumer from the packed
-package.
+The published package targets `Aspire.Hosting` **17.0.2**. Aspire 17's Project V2
+(`DotnetProjectResource` / `AddDotnetProject`) is the supported project model: the generator resolves
+the type by metadata name, so a consumer that does not reference `Aspire.Hosting.Dotnet` is unaffected.
+`Directory.Packages.props` keeps `AspireVersion` at 17.0.2 for the library, generator tests and both
+`verify-consumers` builds. Version 3.0.0 removed Aspire 13 support, which is why Aspire 17 is now the
+floor; see [Upgrading to 3.0](Release-Notes.md#upgrading-to-30).
 
-The repository keeps both example families. `Example.Pre17.AppHost` / `Example.Pre17.ManualAppHost` use
-`Aspire.AppHost.Sdk` 13.6.5 and stay buildable without the Aspire CLI;
-`Example.AppHost17` / `Example.ManualAppHost17` use `Microsoft.NET.Sdk` + `Aspire.Hosting.AppHost` 17 and
-require the pinned CLI from `.config/aspire-version` (ASPIRE013). PR validation enables the shared
-workflow's `aspire-cli` input; the release pipeline installs the same CLI inline, because Trusted
-Publishing checks the `job_workflow_ref` claim against `release.yml`.
+The repository keeps one example family: `Example.AppHost` / `Example.ManualAppHost`. They use
+`Microsoft.NET.Sdk` + `Aspire.Hosting.AppHost` 17 and require the pinned CLI from
+`.config/aspire-version` (ASPIRE013). PR validation enables the shared workflow's `aspire-cli` input;
+the release pipeline installs the same CLI inline, because Trusted Publishing checks the
+`job_workflow_ref` claim against `release.yml`.
 
 ## What is enabled
 
@@ -72,11 +69,11 @@ feature off again.
 
 ## Dependency floor
 
-Every `Microsoft.Extensions.*` reference stays in the `10.x` band (`10.0.15` for the runtime band,
-`10.11.0` for the extensions libraries), even for the `net11.0` asset. This is the lowest common
-servicing band: a .NET 10 consumer inherits it, and a .NET 11 consumer is perfectly able to resolve the
-`net10.0` assets of those packages. Raising them to `11.0.0` because the repository builds with the
-.NET 11 SDK would force an unnecessary upgrade on every .NET 10 consumer.
+`Microsoft.Extensions.*` references follow the target-framework servicing band: `net10.0` uses
+`10.0.16` / `10.11.1`, and `net11.0` uses `11.0.1` / `11.1.0`, matching the packages each framework
+supplies and what Aspire 17 resolves for that leg. This prevents framework/package assembly conflicts
+in net10 consumers while keeping the net11 leg on its current packages. `Microsoft.Bcl.Cryptography`
+is pinned to `11.0.1` to clear the vulnerable 10.0.15 transitive package Aspire pulls.
 
 `PackageToolchainTests` fails the build if a `Microsoft.Extensions.*` version drifts out of the floor
 band, or if `net8.0`/`net9.0` is reintroduced anywhere in the repository's target-framework

@@ -4,8 +4,8 @@ description: >-
   Use when composing an Aspire AppHost with Purview.Aspire.ResourceKit - declaring a [HostKit] and
   [ResourceDefinition] resource kits, choosing the generic or non-generic attribute style, the
   Build/BuildResource and Configure/ConfigureResource lifecycle, project resources through
-  AddProject or AddDotnetProject (Aspire 17 Project V2), ProjectPath/ResourcePath with a generated
-  BuildResource, typed AppHostProjects paths, parent/child kits with Parent = typeof(TParentKit) and inherited enablement, grouping
+  DotnetProjectResource and AddDotnetProject (Aspire 17 Project V2), ProjectPath/ResourcePath with a
+  generated BuildResource, typed AppHostProjects names and paths, parent/child kits with Parent = typeof(TParentKit) and inherited enablement, grouping
   kits with [ResourceGroup]/[InGroup<TGroup>], named dashboard URLs with
   [ResourceUrl]/[EndpointUrl], and registering the generated AddAspireResourceKit extension.
 metadata:
@@ -22,9 +22,11 @@ one resource kit per resource, and a generated extension method that wires them 
 dotnet add package Purview.Aspire.ResourceKit
 ```
 
-Requires **.NET 10** or **.NET 11**: the package ships `lib/net10.0` and `lib/net11.0` assets, and the
-attributes below are generated into the consuming compilation by the bundled source generator —
-there is no separate attribute package to reference.
+Requires **.NET 10** or **.NET 11** on **Aspire 17**: the package ships `lib/net10.0` and `lib/net11.0`
+assets, and the attributes below are generated into the consuming compilation by the bundled source
+generator — there is no separate attribute package to reference. Version 3.0 removed Aspire 13 support;
+Aspire 17's Project V2 model (`DotnetProjectResource` + `AddDotnetProject`) is required, and the legacy
+`Projects.*` / `AddProject<T>` form is not supported.
 
 ## The shape
 
@@ -36,16 +38,11 @@ partial class ShopHostKit;
 ```
 
 ```csharp
-using Aspire.Hosting;
-using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Dotnet;
 using Purview.Aspire.ResourceKit;
 
-[ResourceDefinition<Projects.Example_Service>("api")]
-partial class ApiResourceKit
-{
-    protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder)
-        => builder.AddProject<Projects.Example_Service>(Name);
-}
+[ResourceDefinition<DotnetProjectResource>("api", ProjectPath = "../Api/Api.csproj")]
+partial class ApiResourceKit;
 ```
 
 ```csharp
@@ -82,7 +79,9 @@ override the generated default:
 
 ```csharp
 [ResourceDefinition<AzureKeyVaultResource>("kv", ResourceKitMode.Publish)]  // publish only
-[ResourceDefinition<ProjectResource>(Mode = ResourceKitMode.LocalDevelopment)]  // local dev only
+[ResourceDefinition<DotnetProjectResource>(
+    "docs", Mode = ResourceKitMode.LocalDevelopment,
+    ProjectPath = "../DocsSite/DocsSite.csproj")]  // local dev only
 ```
 
 ### Two styles, and you pick exactly one per class
@@ -91,27 +90,22 @@ override the generated default:
 base:
 
 ```csharp
-[ResourceDefinition<ProjectResource>("api")]
-partial class ApiResourceKit
-{
-    protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder)
-        => builder.AddProject<Projects.Example_Service>(Name);
-}
+[ResourceDefinition<DotnetProjectResource>("api", ProjectPath = "../Api/Api.csproj")]
+partial class ApiResourceKit;
 ```
 
 Do **not** declare an explicit base (`SG0015`). The type argument may be an Aspire resource type
-implementing `IResource` (used as-is), an `IProjectMetadata` type — the type `AddProject<TProject>()`
-accepts — which is mapped to `ProjectResource`, or `DotnetProjectResource` for Aspire 17 Project V2.
+implementing `IResource` (used as-is), including `DotnetProjectResource` for Aspire 17 Project V2.
 Anything else is `SG0016`.
 
 **Non-generic** — the resource type comes from an explicit base:
 
 ```csharp
 [ResourceDefinition("api")]
-partial class ApiResourceKit : ResourceKitBase<ProjectResource>
+partial class ApiResourceKit : ResourceKitBase<DotnetProjectResource>
 {
-    protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder)
-        => builder.AddProject<Projects.Example_Service>(Name);
+    protected override IResourceBuilder<DotnetProjectResource> BuildResource(IDistributedApplicationBuilder builder)
+        => builder.AddDotnetProject(Name, "../Api/Api.csproj");
 }
 ```
 
@@ -180,7 +174,7 @@ graphs report `SG0032`–`SG0038`.
 
 Two lifecycle pairs, and keeping them separate is what makes the composition deterministic:
 
-- **`Build` / `BuildResource(...)`** — *construct* this resource: `AddProject` / `AddDotnetProject`, `AddRedis`,
+- **`Build` / `BuildResource(...)`** — *construct* this resource: `AddDotnetProject`, `AddRedis`,
   `AddAzureStorage`.
 - **`Configure` / `ConfigureResource()`** — *attach* resources to each other after construction:
   references, bindings, cross-resource wiring.
@@ -226,15 +220,16 @@ builder.AddAspireResourceKit(
 
 ## Project resources
 
-Declare each project or app directory once and let the package's build target emit typed paths. This
-covers Project V2 `.csproj` paths, which Aspire's `Projects.*` metadata does not contain when the
-service is added by path, and Vite/npm directories, which never had a typed reference:
+Declare each project or app directory once and let the package's build target emit typed paths, plus
+a typed name-only constant for a resource that has no path. This covers Project V2 `.csproj` paths and
+Vite/npm directories, which never had a typed reference:
 
 ```xml
 <ItemGroup>
   <ResourceKitProject Include="..\..\dotnet-project" Name="api" />
   <ResourceKitProject Include="..\..\..\web\packages\vite-app" Name="web" />
   <ResourceKitPath Include="..\..\deploy\Dockerfile" Name="dockerfile" Kind="File" />
+  <ResourceKitName Include="postgres" />
 </ItemGroup>
 ```
 
@@ -253,6 +248,9 @@ partial class ApiResourceKit;
   `Kind="File"`/`"Directory"` mismatch is `RKP0005`, and an unsupported `Kind` is `RKP0006`.
 - `ResourceKitProject` is for a .NET project or app directory; `ResourceKitPath` is for any other file
   or directory. Both generate `AppHostProjects` and are validated before compilation.
+- `ResourceKitName` records a resource name with no path (a container, a hosted service): `Include`
+  is the name and only `Name` is emitted, never `Path`. It still takes part in `ClassName`
+  (`RKP0002`), resource-name (`RKP0003`) and duplicate-class (`RKP0004`) checks.
 - The class is emitted by an MSBuild target, not the source generator, so it also works with
   `DisablePurviewAspireResourceKitSourceGenerator=true`. A project-reference consumer must import
   `Sdk/buildTransitive/Purview.Aspire.ResourceKit.targets` explicitly; a package consumer gets it
@@ -277,7 +275,7 @@ partial class WorkerResourceKit
 }
 ```
 
-### Aspire 17 Project V2 (recommended on 17)
+### Aspire 17 Project V2
 
 ```csharp
 using Aspire.Hosting.Dotnet;
@@ -300,20 +298,8 @@ ignored. `ResourcePath` is the general form for the same project and for JavaScr
 both are set `ResourcePath` wins and a mismatch is `SG0042`, while a `ResourcePath` on any resource that
 is not added by path is `SG0043`.
 
-### Aspire 13.6 legacy form (still works on 17, with `CS0618`)
-
-Use the Aspire-generated project reference type directly in the attribute. When the type argument
-implements `IProjectMetadata`, ResourceKit validates it, maps it to `ProjectResource` for the
-generated base, and enables two execution-only rules:
-
-- **`SG0018`** — `BuildResource` must register the **declared** project via `AddProject<T>()` (or
-  `AddDotnetProject` for V2). Building something else (`builder.AddContainer("api", "my-image")`) is a
-  warning, because at runtime the declared project is never registered and the resource fails.
-- **`SG0019`** — a project resource kit with an explicit base must resolve to `ProjectResource` (or
-  `DotnetProjectResource` for V2).
-
-Both are warnings rather than errors on purpose: generation still proceeds, so you can finish the
-override instead of losing the host kit output.
+Aspire 13 and the legacy `Projects.*` / `AddProject<T>` form are not supported. Use
+`DotnetProjectResource` with `ProjectPath` for every project resource.
 
 ## Enablement gates both phases
 
@@ -338,7 +324,7 @@ dashboard nests it:
 [ResourceUrl("Docs", "https://example.com/postgres")]   // absolute: shown as-is
 sealed partial class PostgresKit { /* ... */ }
 
-[ResourceDefinition<Projects.Example_Service>("api")]
+[ResourceDefinition<DotnetProjectResource>("api", ProjectPath = "../Api/Api.csproj")]
 [ResourceUrl("Health", "/health", DisplayText = "Health")]  // one URL, against https then http
 [EndpointUrl("https", DisplayText = "API")]                  // renames the endpoint's own URL
 sealed partial class ApiKit { /* ... */ }

@@ -5,10 +5,15 @@ All notable changes to `Purview.Aspire.ResourceKit` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.0.0] - 2026-12-21
 
 ### Added
 
+- **Name-only `ResourceKitName` items.** A `<ResourceKitName Include="postgres" />` records an Aspire
+  resource name that has no project or app path and generates `AppHostProjects.Postgres.Name` with no
+  `Path` constant. It shares the resource-name (`RKP0003`), class-name (`RKP0002`) and duplicate-class
+  (`RKP0004`) validation with `ResourceKitProject`/`ResourceKitPath`, and generates `AppHostProjects`
+  even when the project declares no path items.
 - **Generated `BuildResource` for path-based kits.** A `DotnetProjectResource`, `ViteAppResource` or
   `NextJsAppResource` kit that declares `ProjectPath`/`ResourcePath` and writes no `BuildResource` gets
   the `AddDotnetProject`/`AddViteApp`/`AddNextJsApp` registration generated from the declared path. It
@@ -22,6 +27,23 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **SG0044** (Info) reports a `BuildResource` override that only repeats the generated call; its code
   fix removes the override, first moving the path into `ProjectPath`/`ResourcePath` when the attribute
   does not declare it.
+
+### Changed
+
+- **Breaking: Aspire 13 support removed; Aspire 17 is now the minimum.** The package declares
+  `Aspire.Hosting` 17 (`AspireVersion` at 17.0.2) as its floor, and `Aspire17Version` is folded into
+  `AspireVersion`. The Aspire 13.6 `Example.Pre17.*` examples and their integration coverage are
+  removed, and `Example.AppHost17` / `Example.ManualAppHost17` are renamed to `Example.AppHost` /
+  `Example.ManualAppHost` (`Example17.IntegrationTests` becomes `Example.IntegrationTests`). Upgrade the
+  AppHost to Aspire 17 before taking 3.0; see
+  [Upgrading to 3.0](docs/wiki/project/Release-Notes.md#upgrading-to-30).
+- **Breaking: legacy Aspire 13 project resource form removed.** `[ResourceDefinition<Projects.X>]` and
+  `IProjectMetadata` type arguments are no longer mapped to `ProjectResource` and `AddProject<T>`; they
+  report `SG0016`. Convert each project kit to
+  `[ResourceDefinition<DotnetProjectResource>(..., ProjectPath = "...")]` (or an explicit
+  `ResourceKitBase<..., DotnetProjectResource>` base) and `AddDotnetProject`. SG0018 now checks
+  `AddDotnetProject`, and SG0019 names `DotnetProjectResource` as the required explicit base. See
+  [Migrating from Aspire 13](docs/wiki/concepts/Project-Resources.md#migrating-from-aspire-13).
 
 ### Fixed
 
@@ -60,9 +82,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **Two example families.** `Example.Pre17.AppHost` / `Example.Pre17.ManualAppHost` keep the Aspire
   13.6 `Aspire.AppHost.Sdk` form and stay buildable without the Aspire CLI.
-  `Example.AppHost17` / `Example.ManualAppHost17` use `Microsoft.NET.Sdk`, `AddDotnetProject` and
+  `Example.AppHost` / `Example.ManualAppHost` use `Microsoft.NET.Sdk`, `AddDotnetProject` and
   Project V2; both pipelines install the pinned Aspire CLI from `.config/aspire-version` before building
-  them. `Example17.IntegrationTests` covers the 17 pair on net10.0.
+  them. `Example.IntegrationTests` covers the 17 pair on net10.0.
 - SG0018 and SG0019 messages name both project APIs (`AddProject<T>` / `AddDotnetProject`) and the
   declared project resource type. Diagnostic text is not part of the public contract.
 - **Documentation organised into topic folders.** `docs/wiki` gained `concepts/`, `reference/`,
@@ -235,4 +257,5 @@ The first stable release of `Purview.Aspire.ResourceKit`.
 SG0001–SG0016 block generation; SG0017–SG0019 are execution-only warnings that never block
 generation, so a resource kit with incomplete wiring is still generated.
 
+[3.0.0]: https://github.com/purview-dev/aspire-resourcekit/releases/tag/v3.0.0
 [1.0.0]: https://github.com/purview-dev/aspire-resourcekit/releases/tag/v1.0.0

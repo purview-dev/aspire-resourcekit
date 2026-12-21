@@ -10,8 +10,8 @@ an Aspire AppHost project and a service project ready to compose.
 ## Install the package
 
 > [!IMPORTANT]
-> `Purview.Aspire.ResourceKit` targets **.NET 10** and **.NET 11**, so the AppHost project must be on
-> `net10.0` or `net11.0`. Anything older is unsupported.
+> `Purview.Aspire.ResourceKit` targets **.NET 10** and **.NET 11** on **Aspire 17**, so the AppHost
+> project must be on `net10.0` or `net11.0` and reference Aspire 17. Anything older is unsupported.
 > See [Versioning and compatibility](project/Versioning.md#supported-target-frameworks).
 
 Install the `Purview.Aspire.ResourceKit` package in your AppHost project.
@@ -41,32 +41,22 @@ partial class ShopHostKit;
 Create a partial resource class per resource and annotate it with `[ResourceDefinition]`.
 
 ```csharp
-using Aspire.Hosting;
-using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Dotnet;
 using Purview.Aspire.ResourceKit;
 
-[ResourceDefinition<Projects.Example_Service>("api")]
-partial class ApiResourceKit
-{
-    protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder)
-        => builder.AddProject<Projects.Example_Service>(Name);
-}
+[ResourceDefinition<DotnetProjectResource>("api", ProjectPath = "../Api/Api.csproj")]
+partial class ApiResourceKit;
 ```
 
 > [!NOTE]
-> For a project resource on **Aspire 13.6**, use the Aspire-generated project reference type
-> (`Projects.Example_Service`, the type accepted by `AddProject<T>()`) instead of the concrete
-> `ProjectResource`. The generator maps it to `ProjectResource` for the generated base class, and the
-> analyzer validates that `BuildResource` adds the same project via `AddProject<T>()` (SG0018) and that an
-> explicit base, when used, resolves to `ProjectResource` (SG0019).
->
-> On **Aspire 17**, use Project V2 instead:
+> Project resources use Aspire 17 Project V2:
 > `[ResourceDefinition<DotnetProjectResource>("api", ProjectPath = "../Api/Api.csproj")]`. With no
 > override, `BuildResource` is generated as `AddDotnetProject(Name, "../Api/Api.csproj")`. SG0018
 > validates the path in a hand-written override, SG0044 reports one that only repeats the generated
-> call, SG0019 validates an explicit base, and SG0041 reports a `ProjectPath` on a non-V2 resource. The
-> legacy form still works on
-> 17, where `AddProject<T>` reports `CS0618`. See [Project Resources](concepts/Project-Resources.md).
+> call, SG0019 validates an explicit base, and SG0041 reports a `ProjectPath` on a non-V2 resource.
+> Aspire 13 and the legacy `Projects.*` / `AddProject<T>` form are not supported (removed in version
+> 3.0). See [Project Resources](concepts/Project-Resources.md#migrating-from-aspire-13) for the upgrade
+> steps.
 
 ### Choose an attribute style
 
@@ -82,10 +72,10 @@ Example non-generic style:
 
 ```csharp
 [ResourceDefinition("api")]
-partial class ApiResourceKit : ResourceKitBase<ProjectResource>
+partial class ApiResourceKit : ResourceKitBase<DotnetProjectResource>
 {
-    protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder)
-        => builder.AddProject<Projects.Example_Service>(Name);
+    protected override IResourceBuilder<DotnetProjectResource> BuildResource(IDistributedApplicationBuilder builder)
+        => builder.AddDotnetProject(Name, "../Api/Api.csproj");
 }
 ```
 
@@ -110,7 +100,7 @@ your own settings. Host options are extended on the host kit; resource options a
 resource kit.
 
 ```csharp
-[ResourceDefinition<ProjectResource>("api")]
+[ResourceDefinition<DotnetProjectResource>("api", ProjectPath = "../Api/Api.csproj")]
 sealed partial class ApiResourceKit
 {
     partial class ApiResourceKitOptions

@@ -1,74 +1,91 @@
 <Project>
 	<PropertyGroup>
 		<ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-		<RoslynVersion>5.9.0</RoslynVersion>
-		<TUnitVersion>1.83.0</TUnitVersion>
+		<AspireVersion>17.0.2</AspireVersion>
+		<DotNetRuntimeVersion>10.0.16</DotNetRuntimeVersion>
+		<MSExtensionVersion>10.11.1</MSExtensionVersion>
+		<OTelVersion>1.22.0</OTelVersion>
 		<PurviewSourceGeneratorFrameworkVersion>2.1.0</PurviewSourceGeneratorFrameworkVersion>
 		<PurviewTelemetryVersion>6.0.1</PurviewTelemetryVersion>
 		<!--
-			The lowest common servicing band for the .NET 10 floor. A package project must not raise a
-			consumer's Microsoft.Extensions.* floor to the .NET 11 band just because the repository builds
-			with the .NET 11 SDK: 10.0.15 is the latest .NET 10 patch and the highest version every
-			supported consumer can resolve without being forced forward. See docs/wiki/project/Toolchain.md.
+			The Roslyn packages the shipped analyzer/generator assemblies compile against. This is the
+			compiler contract of the package: a consumer's compiler must be at least this version.
+			Target the oldest supported consumer SDK rather than the newest compiler (5.9.0 ships with
+			the .NET 10 SDK 10.0.4xx; .NET 11 SDK 11.0.101's Roslyn 5.12 loads it). A newer reference
+			than the consumer's compiler fails with CS9057.
 		-->
-		<DotNetRuntimeVersion>10.0.15</DotNetRuntimeVersion>
-		<MSExtensionVersion>10.11.0</MSExtensionVersion>
-		<OTelVersion>1.20.1</OTelVersion>
-		<!--
-			The library's published Aspire floor. Aspire 17 support is additive: the generator resolves
-			DotnetProjectResource by metadata name, and the public package still declares this floor so a
-			13.6 consumer is not forced forward. Aspire17Version is for tests and the 17 consumer
-			verification only.
-		-->
-		<AspireVersion>13.6.5</AspireVersion>
-		<Aspire17Version>17.0.0</Aspire17Version>
+		<RoslynVersion>5.9.0</RoslynVersion>
+		<!-- The compiler toolset used to build this repository; it must not raise the analyzer contract. -->
+		<RoslynToolsetVersion>5.13.0</RoslynToolsetVersion>
+		<TUnitVersion>1.95.8</TUnitVersion>
 	</PropertyGroup>
-	<ItemGroup>
-		<PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="$(RoslynVersion)" />
+
+	<PropertyGroup Condition="'$(TargetFramework)' == 'net11.0'">
+		<!--
+			Target-framework-specific servicing bands: net10 uses the 10.x packages supplied by the
+			.NET 10 framework, net11 uses the 11.x packages supplied by the .NET 11 framework.
+		-->
+		<DotNetRuntimeVersion>11.0.1</DotNetRuntimeVersion>
+		<MSExtensionVersion>11.1.0</MSExtensionVersion>
+	</PropertyGroup>
+
+	<ItemGroup Label="Aspire">
+		<!-- Aspire 17 hosting, Project V2 Dotnet integration and Azure hosting packages. -->
 		<PackageVersion Include="Aspire.Azure.Npgsql" Version="$(AspireVersion)" />
 		<PackageVersion Include="Aspire.Azure.Security.KeyVault" Version="$(AspireVersion)" />
 		<PackageVersion Include="Aspire.Azure.Storage.Blobs" Version="$(AspireVersion)" />
 		<PackageVersion Include="Aspire.Hosting" Version="$(AspireVersion)" />
-		<!-- Project V2 verification. The 17 examples manage these versions themselves: an implicit
-		     Aspire.Hosting.AppHost reference from the legacy AppHost SDK cannot coexist with a central
-		     PackageVersion item (NU1009). -->
-		<PackageVersion Include="Aspire.Hosting.Dotnet" Version="$(Aspire17Version)" />
-		<!--
-			TUnit.Aspire depends on Aspire.Hosting.Testing at a 13.6.4 floor. Pin it to the Aspire band
-			the rest of the repository uses so the test host and Aspire.Hosting are the same patch.
-		-->
-		<PackageVersion Include="Aspire.Hosting.Testing" Version="$(AspireVersion)" />
 		<PackageVersion Include="Aspire.Hosting.Azure.AppContainers" Version="$(AspireVersion)" />
 		<PackageVersion Include="Aspire.Hosting.Azure.ApplicationInsights" Version="$(AspireVersion)" />
 		<PackageVersion Include="Aspire.Hosting.Azure.KeyVault" Version="$(AspireVersion)" />
 		<PackageVersion Include="Aspire.Hosting.Azure.Network" Version="$(AspireVersion)" />
 		<PackageVersion Include="Aspire.Hosting.Azure.PostgreSQL" Version="$(AspireVersion)" />
 		<PackageVersion Include="Aspire.Hosting.Azure.Redis" Version="$(AspireVersion)" />
-		<!--
-			Example/test-only: the hierarchy acceptance scenario builds real VNET/subnet and Service Bus models
-			with the installed Aspire surface (see issue #57). Keep these at AspireVersion; do not let them
-			raise the consumer-visible Aspire floor.
-		-->
 		<PackageVersion Include="Aspire.Hosting.Azure.ServiceBus" Version="$(AspireVersion)" />
 		<PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="$(AspireVersion)" />
+		<PackageVersion Include="Aspire.Hosting.Dotnet" Version="$(AspireVersion)" />
+		<PackageVersion Include="Aspire.Hosting.Testing" Version="$(AspireVersion)" />
 		<PackageVersion Include="Aspire.Microsoft.Azure.StackExchangeRedis" Version="$(AspireVersion)" />
-		<PackageVersion Include="Bogus" Version="35.6.5" />
+	</ItemGroup>
+
+	<ItemGroup Label="Roslyn">
+		<!-- Roslyn compiler packages and the matching compiler toolset. -->
+		<PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="$(RoslynVersion)" />
+		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="$(RoslynVersion)" />
+		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="$(RoslynVersion)" />
+		<PackageVersion Include="Microsoft.Net.Compilers.Toolset" Version="$(RoslynToolsetVersion)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Microsoft.Extensions">
+		<!-- Microsoft.Extensions runtime packages and extension libraries. -->
+		<PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="$(DotNetRuntimeVersion)" />
 		<PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(DotNetRuntimeVersion)" />
 		<PackageVersion
 			Include="Microsoft.Extensions.DependencyInjection.Abstractions"
 			Version="$(DotNetRuntimeVersion)"
 		/>
+		<PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="$(MSExtensionVersion)" />
 		<PackageVersion Include="Microsoft.Extensions.Options" Version="$(DotNetRuntimeVersion)" />
 		<PackageVersion
 			Include="Microsoft.Extensions.Options.ConfigurationExtensions"
 			Version="$(DotNetRuntimeVersion)"
 		/>
-		<PackageVersion Include="Microsoft.SourceLink.GitHub" Version="11.0.100" />
-		<PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="$(DotNetRuntimeVersion)" />
-		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="$(RoslynVersion)" />
-		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="$(RoslynVersion)" />
+		<PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="$(MSExtensionVersion)" />
 		<PackageVersion Include="Microsoft.Extensions.Telemetry.Abstractions" Version="$(MSExtensionVersion)" />
-		<PackageVersion Include="Purview.Telemetry.SourceGenerator" Version="$(PurviewTelemetryVersion)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Security pins">
+		<!-- Overrides the vulnerable 10.0.15 pulled transitively by Aspire; clear when Aspire ships a patched dependency. -->
+		<PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
+	</ItemGroup>
+
+	<ItemGroup Label="Build tooling">
+		<!-- Build-only packages with no version family of their own. -->
+		<PackageVersion Include="Microsoft.SourceLink.GitHub" Version="11.0.101" />
+	</ItemGroup>
+
+	<ItemGroup Label="Purview source generation">
+		<!-- Purview source-generation and telemetry packages, each on its own product property. -->
 		<PackageVersion
 			Include="Purview.SourceGeneratorFramework"
 			Version="$(PurviewSourceGeneratorFrameworkVersion)"
@@ -77,13 +94,25 @@
 			Include="Purview.SourceGeneratorFramework.Testing.TUnit"
 			Version="$(PurviewSourceGeneratorFrameworkVersion)"
 		/>
+		<PackageVersion Include="Purview.Telemetry.SourceGenerator" Version="$(PurviewTelemetryVersion)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Build SDK conformance">
+		<!-- The Build SDK's skill conformance rule set, which moves with the SDK rather than the test stack. -->
+		<PackageVersion Include="Purview.Skills.Testing" Version="2.4.0" />
+	</ItemGroup>
+
+	<ItemGroup Label="Testing">
+		<!-- The test stack the Build SDK wires into test and shared-testing projects. -->
+		<PackageVersion Include="Bogus" Version="35.6.5" />
 		<PackageVersion Include="TUnit" Version="$(TUnitVersion)" />
-		<PackageVersion Include="TUnit.Core" Version="$(TUnitVersion)" />
 		<PackageVersion Include="TUnit.Aspire" Version="$(TUnitVersion)" />
+		<PackageVersion Include="TUnit.Core" Version="$(TUnitVersion)" />
 		<PackageVersion Include="TUnit.Mocks" Version="$(TUnitVersion)" />
-		<PackageVersion Include="Purview.Skills.Testing" Version="2.1.0" />
-		<PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="$(MSExtensionVersion)" />
-		<PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="$(MSExtensionVersion)" />
+	</ItemGroup>
+
+	<ItemGroup Label="OpenTelemetry">
+		<!-- OpenTelemetry exporters and instrumentations share one version line. -->
 		<PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="$(OTelVersion)" />
 		<PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="$(OTelVersion)" />
 		<PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="$(OTelVersion)" />

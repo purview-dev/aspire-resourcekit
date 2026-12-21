@@ -9,11 +9,11 @@ public static class Platform
 		public const string PostgresDb = "db";
 
 		public const string AzureStorage = "azure-storage";
-		public const string AzureStorageBlob = "blob";
+		public const string AzureStorageBlobContainer = "blob";
 
 		public const string Redis = "redis";
 
-		public const string Vnet = "vnet";
+		public const string VNet = "vnet";
 		public const string SubnetWeb = "snet-web";
 		public const string SubnetData = "snet-data";
 		public const string SubnetPrivateEndpoint = "snet-private-endpoint";

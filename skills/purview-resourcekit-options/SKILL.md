@@ -97,7 +97,7 @@ partial class ShopHostKit
     }
 }
 
-[ResourceDefinition<ProjectResource>("api")]
+[ResourceDefinition<DotnetProjectResource>("api", ProjectPath = "../Api/Api.csproj")]
 sealed partial class APIKit
 {
     partial class APIKitOptions

@@ -1,12 +1,44 @@
 # Release notes
 
 Stable release history for `Purview.Aspire.ResourceKit`, with the highlights that matter when you
-upgrade from the `1.0.0-prerelease.*` line. The full, machine-readable history lives in
+upgrade from an earlier release. The full, machine-readable history lives in
 [`CHANGELOG.md`](https://github.com/purview-dev/aspire-resourcekit/blob/main/CHANGELOG.md) and on
 the [GitHub releases page](https://github.com/purview-dev/aspire-resourcekit/releases).
 
-## 2.2.0 (unreleased)
+## 3.0.0
 
+### Breaking changes
+
+- **Aspire 13 support removed; Aspire 17 is now the minimum.** The package declares `Aspire.Hosting`
+  17.0.2 as its floor, and the Aspire 13.6 `Example.Pre17.*` examples are gone. An AppHost must be on
+  Aspire 17 (Project V2) before taking 3.0.
+- **Legacy Aspire 13 project resource form removed.** `[ResourceDefinition<Projects.X>]` and any
+  `IProjectMetadata` type argument are no longer mapped to `ProjectResource` / `AddProject<T>`; they
+  now report **SG0016** (Error) and block generation. SG0018 validates the declared path against
+  `AddDotnetProject`, and SG0019 requires an explicit base to resolve to `DotnetProjectResource`.
+
+### Upgrading to 3.0
+
+1. **Move the AppHost to Aspire 17.** Use `Microsoft.NET.Sdk` with `Aspire.Hosting.AppHost` 17 and
+   `AddDotnetProject`, and install the pinned Aspire CLI bundle if moving from `Aspire.AppHost.Sdk`
+   13.6 (ASPIRE013 makes it a hard build requirement). Before changing the SDK, inventory every
+   `<ProjectReference>`: `Microsoft.NET.Sdk` no longer sets `IsAspireProjectResource=true`, so a plain
+   reference stops generating its `Projects.*` type and its path is lost. Convert each to a
+   `<ResourceKitProject>` item, or restore that metadata when an integration still needs the
+   `Projects.*` type (for example `AddAzureFunctionsProject<T>`). See
+   [Typed paths](../concepts/Project-Resources.md#typed-paths-apphostprojects).
+2. **Replace project kits.** Change `[ResourceDefinition<Projects.X>]` + `AddProject<T>` to
+   `[ResourceDefinition<DotnetProjectResource>(..., ProjectPath = "...")]` + `AddDotnetProject`. With no
+   `BuildResource` override, ResourceKit generates the `AddDotnetProject(Name, path)` call; a hand-written
+   override is only needed when registration needs more than name and path. See
+   [Migrating from Aspire 13](../concepts/Project-Resources.md#migrating-from-aspire-13).
+
+### Other changes
+
+- **Name-only `ResourceKitName` items.** `<ResourceKitName Include="postgres" />` records a resource
+  name that has no project or app path and generates `AppHostProjects.Postgres.Name` (no `Path`),
+  sharing the `RKP0002`–`RKP0004` validation with `ResourceKitProject`/`ResourceKitPath`. See
+  [Project Resources](../concepts/Project-Resources.md).
 - **`BuildResource` is generated from a declared path.** A `DotnetProjectResource`, `ViteAppResource`
   or `NextJsAppResource` kit that declares `ProjectPath`/`ResourcePath` and writes no override gets
   `AddDotnetProject`, `AddViteApp` or `AddNextJsApp` generated, so the path is stated once, on the
@@ -14,6 +46,11 @@ the [GitHub releases page](https://github.com/purview-dev/aspire-resourcekit/rel
   [Project Resources](../concepts/Project-Resources.md).
 - **SG0044** (Info) and its code fix remove an override that only repeats the generated call, moving the
   path into the attribute first when it isn't declared there.
+- **SG0045 / SG0046** (Error) report a `[ResourceGroup]` class nested inside another type or declared with
+  a different accessibility than its host kit. See [Groups and URLs](../concepts/Groups-and-URLs.md).
+- **Fixes.** `OptionsHelper.Assign` skips computed (get-only) properties, so options with an
+  `[EndpointUrl]` or `[ResourceUrl]` no longer throw a multiple-path error. `[EndpointUrl]` no longer
+  shows Aspire's hidden `localhost` copy of an endpoint.
 
 ## 2.1.0
 

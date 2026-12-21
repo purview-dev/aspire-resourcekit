@@ -239,45 +239,6 @@ public sealed class ResourcePathDefinitionTests : ResourceKitSourceGeneratorTest
 	}
 
 	[Test]
-	public async Task Generate_GivenResourcePathOnLegacyProjectType_ReportsResourcePathRequiresPathResource(
-		CancellationToken cancellationToken
-	)
-	{
-		// Arrange
-		const string source = """
-			namespace Projects
-			{
-				public class Example_Service : global::Aspire.Hosting.IProjectMetadata
-				{
-					public string ProjectPath => "";
-
-					public bool SuppressBuild => true;
-				}
-			}
-
-			namespace Testing
-			{
-				[HostKit]
-				partial class TestingHostKit;
-
-				[ResourceDefinition<Projects.Example_Service>(ResourcePath = "../Api/Api.csproj")]
-				sealed partial class ApiKit
-				{
-					protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder) =>
-						builder.AddProject<Projects.Example_Service>(Name);
-				}
-			}
-			""";
-
-		// Act
-		using var result = await GenerateAsync(source, cancellationToken);
-
-		// Assert
-		await Assert.That(result).HasDiagnostic(DiagnosticLibrary.ResourcePathRequiresPathResource);
-		await Assert.That(result).HasNoErrorDiagnostics();
-	}
-
-	[Test]
 	public async Task Generate_GivenDotnetProjectWithOnlyResourcePath_ValidatesAddDotnetProject(
 		CancellationToken cancellationToken
 	)

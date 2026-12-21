@@ -1,7 +1,7 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Microsoft.Extensions.Configuration;
-using Purview.Aspire.ResourceKit.Example.Pre17.AppHost.AppModels;
+using Purview.Aspire.ResourceKit.Example.AppHost.AppModels;
 
 namespace Purview.Aspire.ResourceKit;
 
@@ -15,7 +15,7 @@ public sealed class ExampleAppHostHierarchyModelTests
 	public async Task AddResourceKit_GivenDefaultMode_CreatesGeneratedChildKits()
 	{
 		// Arrange
-		var builder = DistributedApplication.CreateBuilder();
+		var builder = CreateBuilder();
 
 		// Act
 		ExampleAppHostModel.AddResourceKit(builder);
@@ -31,7 +31,7 @@ public sealed class ExampleAppHostHierarchyModelTests
 	public async Task AddResourceKit_GivenParentDisabled_DoesNotCreateParentOrDescendantResources()
 	{
 		// Arrange
-		var builder = DistributedApplication.CreateBuilder();
+		var builder = CreateBuilder();
 		builder.Configuration.AddInMemoryCollection(
 			new Dictionary<string, string?> { ["ExampleHostKit:Postgres:IsEnabled"] = "false" }
 		);
@@ -49,7 +49,7 @@ public sealed class ExampleAppHostHierarchyModelTests
 	public async Task AddResourceKit_GivenChildDisabled_KeepsParentAndRemovesOnlyTheChild()
 	{
 		// Arrange
-		var builder = DistributedApplication.CreateBuilder();
+		var builder = CreateBuilder();
 		builder.Configuration.AddInMemoryCollection(
 			new Dictionary<string, string?> { ["ExampleHostKit:Postgres:Database:IsEnabled"] = "false" }
 		);
@@ -101,7 +101,7 @@ public sealed class ExampleAppHostHierarchyModelTests
 	public async Task AddResourceKit_GivenGroups_AddsDashboardNodesAndParentsKitResources()
 	{
 		// Arrange
-		var builder = DistributedApplication.CreateBuilder();
+		var builder = CreateBuilder();
 
 		// Act
 		ExampleAppHostModel.AddResourceKit(builder);
@@ -116,8 +116,22 @@ public sealed class ExampleAppHostHierarchyModelTests
 		await Assert.That(postgresParent!.Name).IsEqualTo("data");
 	}
 
+	// AppHostDirectory comes from the Example.AppHost project metadata, so the path-based kit's
+	// relative ProjectPath ("../Example.Service/Example.Service.csproj") resolves from the AppHost
+	// project directory rather than this test binary's directory.
+	static IDistributedApplicationBuilder CreateBuilder() =>
+		DistributedApplication.CreateBuilder(
+			new DistributedApplicationOptions { ProjectDirectory = Projects.Example_AppHost.ProjectPath }
+		);
+
 	static IDistributedApplicationBuilder CreatePublishBuilder() =>
-		DistributedApplication.CreateBuilder(new DistributedApplicationOptions { Args = ["--publisher", "manifest"] });
+		DistributedApplication.CreateBuilder(
+			new DistributedApplicationOptions
+			{
+				Args = ["--publisher", "manifest"],
+				ProjectDirectory = Projects.Example_AppHost.ProjectPath,
+			}
+		);
 
 	static IResource? ParentOf(IResource resource) =>
 		resource

@@ -1,23 +1,21 @@
 # Examples: Generated vs Manual
 
-The repository ships four example AppHosts: the same composition in generated and manual styles, on
-both Aspire lines.
+The repository ships two Aspire 17 example AppHosts: the same composition in generated and manual
+styles.
 
-| Aspire line | Generated | Manual |
-| --- | --- | --- |
-| 17+ (Project V2) | `src/src/Example.AppHost17` | `src/src/Example.ManualAppHost17` |
-| Pre-17 (13.6) | `src/src/Example.Pre17.AppHost` | `src/src/Example.Pre17.ManualAppHost` |
+| Generated | Manual |
+| --- | --- |
+| `src/src/Example.AppHost` | `src/src/Example.ManualAppHost` |
 
-The **generated** projects use attributes and no hand-written wiring. The **manual** projects implement
-`HostKitBase` / `ResourceKitBase` by hand and disable the source generator. In the Aspire 17 pair the
-API is a `DotnetProjectResource`: the generated host declares `ProjectPath` and lets ResourceKit generate
-the `AddDotnetProject` call, and the manual host writes that call itself. The Pre-17 pair uses
-`AddProject<Projects.Example_Service>`.
+The **generated** project uses attributes and no hand-written wiring. The **manual** project implements
+`HostKitBase` / `ResourceKitBase` by hand and disables the source generator. In both, the API is a
+`DotnetProjectResource`: the generated host declares `ProjectPath` and lets ResourceKit generate the
+`AddDotnetProject` call, and the manual host writes that call itself.
 
-The Aspire 17 examples require the Aspire CLI bundle at build time (ASPIRE013); the Pre-17 pair does
-not. See [Contributing](project/Contributing.md#building-and-testing).
+The examples require the Aspire CLI bundle at build time (ASPIRE013). See
+[Contributing](project/Contributing.md#building-and-testing).
 
-All four hosts build the same logical resources through `Purview.Aspire.ResourceKit.Example` constants in
+Both hosts build the same logical resources through `Purview.Aspire.ResourceKit.Example` constants in
 `Example.ServiceDefaults/Platform.cs`:
 
 | Resource | Name | Aspire type |
@@ -27,8 +25,7 @@ All four hosts build the same logical resources through `Purview.Aspire.Resource
 | VNET (publish-only) | `vnet` (+ child kits `snet-web`, `snet-data`, `snet-private-endpoint`) | `AzureVirtualNetworkResource` |
 | Redis | `redis` | `AzureManagedRedisResource` |
 | Key Vault | `kv` | `AzureKeyVaultResource` |
-| API (Pre-17) | `api` | `ProjectResource` (`Projects.Example_Service`) |
-| API (17+) | `api` | `DotnetProjectResource` (`AddDotnetProject`) |
+| API | `api` | `DotnetProjectResource` (`AddDotnetProject`) |
 | Publish marker | `publish-marker` | `ParameterResource` |
 
 The Postgres database and storage blob are separate child kits, so their builders come from the parent:
@@ -79,17 +76,17 @@ Key Vault and the publish marker are publish-only. The generated AppHost declare
 attribute (`ResourceKitMode.Publish`), and the manual AppHost overrides the `Mode` property:
 
 ```csharp
-// Example.Pre17.AppHost (generated)
+// Example.AppHost (generated)
 [ResourceDefinition<AzureKeyVaultResource>(Platform.ResourceKits.KeyVault, ResourceKitMode.Publish)]
 sealed partial class KeyVaultKit;
 
-// Example.Pre17.ManualAppHost (manual)
+// Example.ManualAppHost (manual)
 protected override ResourceKitMode Mode => ResourceKitMode.Publish;
 ```
 
 See [Enablement](concepts/Enablement.md) for the full mode list.
 
-## Generated pattern (`Example.Pre17.AppHost`)
+## Generated pattern (`Example.AppHost`)
 
 `AppHost.cs` registers everything with a single generated call:
 
@@ -112,15 +109,14 @@ example, the API kit also wires dependencies in `ConfigureResource()` and can no
 options object to a destination resource:
 
 ```csharp
-[ResourceDefinition<Projects.Example_Service>(Platform.ResourceKits.API)]
+[ResourceDefinition<DotnetProjectResource>(
+	Platform.ResourceKits.API,
+	ProjectPath = AppHostProjects.Api.Path)]
 [InGroup<ServicesGroup>]
 [ResourceUrl("Health", Platform.EndpointsDefinitions.Health, DisplayText = "Health")]
 [EndpointUrl("https", DisplayText = "API")]
 sealed partial class ExampleAPIKit
 {
-	protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder) =>
-		builder.AddProject<Projects.Example_Service>(Name);
-
 	protected override void ConfigureResource()
 	{
 		if (HostKit.PublishMarker.IsEnabled)
@@ -193,7 +189,7 @@ sealed partial class ExampleAPIKit
 The generator emits the host kit members, options, `ResourceKitBase<TResource>` base classes, and the
 extension method. See [Generated Output](reference/Generated-Output.md).
 
-## Manual pattern (`Example.Pre17.ManualAppHost`)
+## Manual pattern (`Example.ManualAppHost`)
 
 `AppHost.cs` registers a host kit instance directly via the generic extension:
 
@@ -227,10 +223,10 @@ constructor that takes the host kit:
 
 ```csharp
 sealed partial class ExampleAPIKit(ExampleHostKit hostKit)
-	: ResourceKitBase<ExampleHostKit, ProjectResource>(hostKit, Platform.ResourceKits.API)
+	: ResourceKitBase<ExampleHostKit, DotnetProjectResource>(hostKit, Platform.ResourceKits.API)
 {
-	protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder) =>
-		builder.AddProject<Projects.Example_Service>(Name);
+	protected override IResourceBuilder<DotnetProjectResource> BuildResource(IDistributedApplicationBuilder builder) =>
+		builder.AddDotnetProject(Name, AppHostProjects.Api.Path);
 
 	protected override void ConfigureResource()
 	{

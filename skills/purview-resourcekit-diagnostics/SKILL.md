@@ -4,7 +4,7 @@ description: >-
   Use when a Purview.Aspire.ResourceKit build reports an SG00xx or RKP00xx diagnostic - what triggered
   it, how to fix it, which rules cover parent/child hierarchies, group placement, redundant
   ResourceBuilder access and redundant BuildResource overrides, which rules block source generation and which are execution-only warnings,
-  which MSBuild errors come from ResourceKitProject/ResourceKitPath items, and why CS8618 is suppressed
+  which MSBuild errors come from ResourceKitProject/ResourceKitPath/ResourceKitName items, and why CS8618 is suppressed
   on IResourceBuilder properties.
 metadata:
   product: Purview.Aspire.ResourceKit
@@ -43,8 +43,8 @@ assigned.
 | `SG0015` | Error | Generic `ResourceDefinition<TResource>` with an explicit base. |
 | `SG0016` | Error | No Aspire resource type could be inferred or found. |
 | `SG0017` | Warning | An `IResourceBuilder<T>` property is never assigned in `BuildResource` or `ConfigureResource`. |
-| `SG0018` | Warning | A project resource kit does not add the declared project via `AddProject<T>()` or `AddDotnetProject(...)`. |
-| `SG0019` | Warning | A project resource kit's explicit base does not use `ProjectResource` or `DotnetProjectResource`. |
+| `SG0018` | Warning | A project resource kit does not add the declared project path via `AddDotnetProject(...)`. |
+| `SG0019` | Warning | A project resource kit's explicit base does not use `DotnetProjectResource`. |
 | `SG0020` | Error | An `OptionsHelper.Assign` action sets more than one property path. |
 | `SG0021` | Error | An `[InGroup<TGroup>]` type, or a group's `Parent`, is not a `[ResourceGroup]` class in this compilation. |
 | `SG0022` | Error | A resource group is its own ancestor. |
@@ -108,8 +108,8 @@ Only the Error-severity rules block generation.
 ### `SG0005` — duplicate generated property names
 
 ```csharp
-[ResourceDefinition<ProjectResource>("api", PropertyName = "Api")]
-[ResourceDefinition<ProjectResource>("admin", PropertyName = "AdminApi")]
+[ResourceDefinition<DotnetProjectResource>("api", PropertyName = "Api", ProjectPath = "../Api/Api.csproj")]
+[ResourceDefinition<DotnetProjectResource>("admin", PropertyName = "AdminApi", ProjectPath = "../Admin/Admin.csproj")]
 ```
 
 ### `SG0008` — invalid `PropertyName`
@@ -236,8 +236,8 @@ Visual Studio offers a **"Split into separate assignments"** code fix.
 
 ## MSBuild project path errors (`RKP`)
 
-`ResourceKitProject` and `ResourceKitPath` items are validated by the build before compilation, so
-these are MSBuild errors, not `SG` analyzer diagnostics:
+`ResourceKitProject`, `ResourceKitPath` and `ResourceKitName` items are validated by the build before
+compilation, so these are MSBuild errors, not `SG` analyzer diagnostics:
 
 | ID | What it means |
 | - | - |
@@ -249,8 +249,9 @@ these are MSBuild errors, not `SG` analyzer diagnostics:
 | `RKP0006` | `Kind` is set to something other than `File` or `Directory`. |
 | `RKP0007` | The project is not a C# AppHost; the generated class is C# source. |
 
-Use `ResourceKitProject` for a .NET project or app directory and `ResourceKitPath` for any other file or
-directory. The generated `AppHostProjects` constants keep their `const`-ness, so the generator can read one from
+Use `ResourceKitProject` for a .NET project or app directory, `ResourceKitPath` for any other file or
+directory, and `ResourceKitName` for a resource with no path (a container, a hosted service). The
+generated `AppHostProjects` constants keep their `const`-ness, so the generator can read one from
 `ProjectPath`/`ResourcePath`, and `SG0018` can compare it with a hand-written override.
 
 ## Related skills

@@ -9,11 +9,9 @@ This page covers the repository layout and the day-to-day commands for working o
 - `src/src/SourceGeneration` — the Roslyn incremental generator, analyzers, suppressor, and attributes.
 - `src/src/SourceGeneration.CodeFixes` — the SG0020 IDE code fix provider.
 - `src/src/Example.*` — sample Aspire applications:
-  - `Example.Pre17.AppHost` / `Example.Pre17.ManualAppHost` — Aspire 13.6 (`Aspire.AppHost.Sdk`,
-    `AddProject<T>`) generated and manual patterns.
-  - `Example.AppHost17` / `Example.ManualAppHost17` — Aspire 17 Project V2
+  - `Example.AppHost` / `Example.ManualAppHost` — Aspire 17 Project V2
     (`Microsoft.NET.Sdk`, `AddDotnetProject`) generated and manual patterns.
-  - `Example.Service` / `Example.ServiceDefaults` — the shared service and constants both families use.
+  - `Example.Service` / `Example.ServiceDefaults` — the shared service and constants both examples use.
 - `src/tests/*` — unit and integration tests for the runtime and the generator.
 - `docs/wiki` — this documentation suite, one topic folder per area.
 
@@ -42,23 +40,16 @@ just bump patch     # bump package.json's version (major, minor or patch)
 The shared recipes live in `.build/just/` and are copied verbatim from the `purview-buildsdk-justfile`
 skill; the root `Justfile` sets this repository's variables and adds its own recipes.
 
-The two example families have different build contracts:
+The Aspire 17 examples use `Microsoft.NET.Sdk` + `Aspire.Hosting.AppHost` and `AddDotnetProject`.
+ASPIRE013 makes the Aspire CLI bundle a hard build requirement. Install the pinned CLI before building:
 
-- The **Pre17** examples use `Aspire.AppHost.Sdk` 13.6.5 with `AspireUseCliBundle=false`, so they build
-  against the NuGet-delivered DCP and dashboard packages (`Aspire.Dashboard.Sdk.<rid>` /
-  `Aspire.Hosting.Orchestration.<rid>`) and need no Aspire CLI. Do not opt them into the bundle: resolving
-  one is a network install performed mid-build, once per AppHost, and two of them race on the NuGet cache
-  and fail with ASPIRE009.
-- The **Aspire 17** examples use `Microsoft.NET.Sdk` + `Aspire.Hosting.AppHost` and `AddDotnetProject`.
-  ASPIRE013 makes the Aspire CLI bundle a hard build requirement. Install the pinned CLI before building:
+```bash
+dotnet tool install --global Aspire.Cli --version "$(cat .config/aspire-version)"
+aspire setup
+```
 
-  ```bash
-  dotnet tool install --global Aspire.Cli --version "$(cat .config/aspire-version)"
-  aspire setup
-  ```
-
-  Both pipelines do this before the build. `ExampleAppHostTests` guards both contracts and that
-  `.config/aspire-version` matches `Directory.Packages.props`' `Aspire17Version`.
+Both pipelines do this before the build. `ExampleAppHostTests` guards the example build contract and
+that `.config/aspire-version` matches `Directory.Packages.props`' `AspireVersion`.
 
 ## Testing conventions
 
@@ -82,7 +73,7 @@ Test projects:
 - `src/tests/Repository.UnitTests` — asserts things about this repository itself: the conformance of the
   authored skills in `skills/`, the architecture policy in `.config/architecture-policy.json`, the
   `Purview.BuildSdk` feature opt-ins (`BuildSdkAdoptionTests`), and the example AppHosts' build contract
-  (no machine-global Aspire CLI).
+  (the pinned Aspire CLI bundle).
 - `src/tests/SharedTestingInfra` — a shared-testing library, referenced rather than executed.
 
 Reports are written to `TestResults/`.

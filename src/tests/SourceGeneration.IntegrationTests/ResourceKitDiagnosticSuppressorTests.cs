@@ -97,33 +97,24 @@ public class ResourceKitDiagnosticSuppressorTests : ResourceKitSourceGeneratorTe
 	}
 
 	[Test]
-	public async Task Analyze_GivenProjectResourceKitWithNonNullableResourceBuilderProperty_SuppressesCS8618(
+	public async Task Analyze_GivenDotnetProjectResourceKitWithNonNullableResourceBuilderProperty_SuppressesCS8618(
 		CancellationToken cancellationToken
 	)
 	{
 		// Arrange
 		const string source = """
-			namespace Projects
-			{
-				public class Example_Service : global::Aspire.Hosting.IProjectMetadata
-				{
-					public string ProjectPath => "";
-					public bool SuppressBuild => true;
-				}
-			}
-
 			namespace Testing
 			{
 				[HostKit]
 				partial class TestingHostKit;
 
-				[ResourceDefinition<Projects.Example_Service>]
+				[ResourceDefinition<global::Aspire.Hosting.Dotnet.DotnetProjectResource>("api", ProjectPath = "../Api/Api.csproj")]
 				sealed partial class ApiKit
 				{
-					public IResourceBuilder<ProjectResource> Api { get; private set; }
+					public IResourceBuilder<global::Aspire.Hosting.Dotnet.DotnetProjectResource> Api { get; private set; }
 
-					protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder) =>
-						builder.AddProject<Projects.Example_Service>(Name);
+					protected override IResourceBuilder<global::Aspire.Hosting.Dotnet.DotnetProjectResource> BuildResource(IDistributedApplicationBuilder builder) =>
+						builder.AddDotnetProject(Name, "../Api/Api.csproj");
 				}
 			}
 			""";
@@ -150,7 +141,10 @@ public class ResourceKitDiagnosticSuppressorTests : ResourceKitSourceGeneratorTe
 		return base.OnBeforeRun(
 			sources,
 			options
-				.WithAdditionalAssemblyTypes(typeof(DefaultAspireResource))
+				.WithAdditionalAssemblyTypes(
+					typeof(DefaultAspireResource),
+					typeof(global::Aspire.Hosting.Dotnet.DotnetProjectResource)
+				)
 				.WithAdditionalNamespaces(TestingTypeLibrary.Purview.Aspire.ResourceKit.DefaultAspireResource),
 			cancellationToken
 		);

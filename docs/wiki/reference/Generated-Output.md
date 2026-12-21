@@ -13,8 +13,8 @@ boilerplate that wires your resource kits together. The generated code is marked
 - each resource kit's `sealed partial` skeleton with a constructor and `Options` property,
 - an AppHost extension method to build/configure/register the host kit.
 
-An MSBuild target in the package also emits `AppHostProjects`, the typed paths for
-`ResourceKitProject` and `ResourceKitPath` items; that file is not produced by the Roslyn generator. See
+An MSBuild target in the package also emits `AppHostProjects`, the typed names and paths for
+`ResourceKitProject`, `ResourceKitPath` and `ResourceKitName` items; that file is not produced by the Roslyn generator. See
 [Project resources](../concepts/Project-Resources.md#typed-paths-apphostprojects).
 
 ## Host kit members
@@ -23,7 +23,7 @@ For every `[ResourceDefinition]`, the host kit gets a lazily initialized propert
 property before `Build` throws, and setting it twice throws:
 
 ```csharp
-public Purview.Aspire.ResourceKit.Example.Pre17.AppHost.AppModels.Resources.ExampleAPIKit ExampleAPI
+public Purview.Aspire.ResourceKit.Example.AppHost.AppModels.Resources.ExampleAPIKit ExampleAPI
 {
     get
     {
@@ -89,7 +89,7 @@ Each resource kit derives from the generated `ResourceKitBase<TResource>` and ga
 accepts the host kit and its options:
 
 ```csharp
-internal sealed partial class ExampleAPIKit : global::Purview.Aspire.ResourceKit.ResourceKitBase<ProjectResource>
+internal sealed partial class ExampleAPIKit : global::Purview.Aspire.ResourceKit.ResourceKitBase<DotnetProjectResource>
 {
     public ExampleAPIKit(ExampleHostKit hostKit, ExampleAPIKitOptions options)
         : base(hostKit, (options ?? throw new global::System.ArgumentNullException(nameof(options))).Name)

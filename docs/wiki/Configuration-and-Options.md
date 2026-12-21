@@ -88,7 +88,7 @@ partial class ShopHostKit
 ### Extend resource options
 
 ```csharp
-[ResourceDefinition<ProjectResource>("api")]
+[ResourceDefinition<DotnetProjectResource>("api", ProjectPath = "../Api/Api.csproj")]
 sealed partial class APIKit
 {
     partial class APIKitOptions

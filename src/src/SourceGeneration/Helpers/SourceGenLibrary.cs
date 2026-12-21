@@ -352,7 +352,7 @@ static class SourceGenLibrary
 		var isGenericResourceDefinition = matchedAttribute.Attribute.AttributeClass!.IsGenericType;
 		var propertyName = matchedAttribute.Instance.PropertyName
 			?? symbol.Name.TrimSuffix(TypeLibraryGenerator.TrimSuffixes)!;
-		var (aspireResourceType, _, _) = ResourceKitRules.ResolveResourceType(matchedAttribute, symbol);
+		var (aspireResourceType, _) = ResourceKitRules.ResolveResourceType(matchedAttribute, symbol);
 		var parent = ResourceKitRules.GetParent(symbol);
 		var generatedBuildResource = ResourceKitRules.GetGeneratedBuildResource(symbol, matchedAttribute);
 

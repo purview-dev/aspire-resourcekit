@@ -8,10 +8,17 @@
 If your AppHost is getting bigger, this helps you keep resource setup maintainable and discoverable by moving composition into focused resource classes and generating the plumbing for you.
 
 > [!IMPORTANT]
-> Requires **.NET 10**. The package ships `net10.0` and `net11.0` assets — there is no `net8.0` or
-> `net9.0` asset. A .NET 10 AppHost resolves the `net10.0` asset; a .NET 11 AppHost resolves the
+> **Version 3.0 breaking change: Aspire 13 support has been removed.** Requires **.NET 10** (or
+> .NET 11) and **Aspire 17**. The package ships `net10.0` and `net11.0` assets - there is no `net8.0`
+> or `net9.0` asset. A .NET 10 AppHost resolves the `net10.0` asset; a .NET 11 AppHost resolves the
 > `net11.0` asset.
-> See [Versioning and compatibility](docs/wiki/project/Versioning.md#supported-target-frameworks).
+>
+> The Aspire 13 project resource form is gone too: `[ResourceDefinition<Projects.X>]` and
+> `AddProject<T>` now report SG0016. Migrate project kits to
+> `[ResourceDefinition<DotnetProjectResource>(..., ProjectPath = "...")]` with `AddDotnetProject` (see
+> [Project resources](docs/wiki/concepts/Project-Resources.md#migrating-from-aspire-13)). For the full
+> upgrade steps, see [Upgrading to 3.0](docs/wiki/project/Release-Notes.md#upgrading-to-30) and
+> [Versioning and compatibility](docs/wiki/project/Versioning.md#supported-target-frameworks).
 >
 > For what changed, see the [changelog](CHANGELOG.md) and [release notes](docs/wiki/project/Release-Notes.md).
 
@@ -47,9 +54,7 @@ using Purview.Aspire.ResourceKit;
 [HostKit]
 partial class ShopHostKit;
 
-// Aspire 17 Project V2: BuildResource is generated as AddDotnetProject(Name, ProjectPath). On Aspire
-// 13.6, use [ResourceDefinition<Projects.Example_Service>] with an override that calls
-// builder.AddProject<Projects.Example_Service>(Name) instead; both forms are supported.
+// Aspire 17 Project V2: BuildResource is generated as AddDotnetProject(Name, ProjectPath).
 [ResourceDefinition<DotnetProjectResource>("api", ProjectPath = "../Api/Api.csproj")]
 partial class ApiResourceKit;
 
@@ -59,8 +64,8 @@ builder.AddAspireResourceKit();
 
 The extension method name is generated from your host metadata; in this repository sample it is `AddAspireResourceKit()`.
 
-`ProjectPath` is validated against `AddDotnetProject` by SG0018. The package declares the Aspire 13.6
-floor, so a 13.6 consumer is not forced onto 17. See [Project resources](docs/wiki/concepts/Project-Resources.md).
+`ProjectPath` is validated against `AddDotnetProject` by SG0018. The package targets Aspire 17. See
+[Project resources](docs/wiki/concepts/Project-Resources.md).
 
 > [!TIP]
 > **Agent skills for your coding agent**
@@ -83,7 +88,7 @@ floor, so a 13.6 consumer is not forced onto 17. See [Project resources](docs/wi
 
 ResourceKit has two layers of lifecycle methods:
 
-- `Build` / `BuildResource(...)`: **construct this resource** (`AddProject` / `AddDotnetProject`, `AddRedis`, etc.).
+- `Build` / `BuildResource(...)`: **construct this resource** (`AddDotnetProject`, `AddRedis`, etc.).
 - `Configure` / `ConfigureResource()`: **attach resources to each other** (references, bindings, cross-resource wiring).
 
 Enablement is evaluated *before* resource construction:
@@ -107,14 +112,16 @@ From your `[HostKit]` and `[ResourceDefinition]` declarations, ResourceKit gener
 - typed resource groups (`[ResourceGroup]`, `[InGroup<TGroup>]`) that switch sets of resources on or off and nest them in the dashboard — a group is a namespace-scope partial class declared with the same accessibility as the host kit (SG0045, SG0046),
 - named dashboard URLs (`[ResourceUrl]`, `[EndpointUrl]`) that options can override,
 - an AppHost extension method to build/configure/register your host kit,
-- typed project, app and file/directory paths (`AppHostProjects`) from `ResourceKitProject` /
-  `ResourceKitPath` items, emitted by an MSBuild target rather than the generator.
+- typed resource names and project, app and file/directory paths (`AppHostProjects`) from
+  `ResourceKitProject` / `ResourceKitPath` / `ResourceKitName` items, emitted by an MSBuild target
+  rather than the generator.
 
 ## Documentation
 
 - [Homepage](https://purview.dev/projects/aspire-resourcekit/)
 - [Documentation](https://purview.dev/docs/aspire-resourcekit/)
 - [Getting started](docs/wiki/Getting-Started.md)
+- [Upgrading to 3.0 (Aspire 17 only)](docs/wiki/project/Release-Notes.md#upgrading-to-30)
 - [Configuration and options](docs/wiki/Configuration-and-Options.md)
 - [Parent and child resource kits](docs/wiki/concepts/Hierarchies.md)
 - [Resource groups and dashboard URLs](docs/wiki/concepts/Groups-and-URLs.md)

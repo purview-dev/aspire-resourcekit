@@ -30,8 +30,8 @@ exiting the constructor" warning does not apply.
 | SG0015 | Error | Generic `ResourceDefinition<TResource>` cannot declare explicit base type |
 | SG0016 | Error | No Aspire resource type could be inferred/found |
 | SG0017 | Warning | An `IResourceBuilder<T>` property is never assigned in `BuildResource` or `ConfigureResource` |
-| SG0018 | Warning | A resource kit does not add its declared project or app path via the matching `Add` method |
-| SG0019 | Warning | A project resource kit's explicit base does not use `ProjectResource` or `DotnetProjectResource` |
+| SG0018 | Warning | A resource kit does not add its declared project or app path via `AddDotnetProject` or the matching JavaScript app method |
+| SG0019 | Warning | A project resource kit's explicit base does not use `DotnetProjectResource` |
 | SG0020 | Error | An `OptionsHelper.Assign` action sets more than one property path |
 | SG0021 | Error | An `[InGroup<TGroup>]` type argument, or a group's `Parent`, is not a `[ResourceGroup]` class |
 | SG0022 | Error | A resource group is its own ancestor |
@@ -75,7 +75,7 @@ SG0017, SG0018, SG0019, SG0024, SG0028, SG0042 and SG0043 are **execution-only**
 runtime (an unset builder property, a project that is never registered, or a base class that cannot build
 a project) but they do **not** prevent source generation. They are reported as warnings so generation
 always proceeds — for example, a resource kit whose `BuildResource` does not yet register its declared
-project via `AddProject<T>()` or `AddDotnetProject(...)` is still generated (and the host kit is still emitted) so the user can
+project via `AddDotnetProject(...)` is still generated (and the host kit is still emitted) so the user can
 complete the override instead of losing the whole output. Only Error-severity rules block generation.
 SG0024 keeps the first primary group, and SG0028's URL is skipped at runtime.
 
@@ -87,8 +87,9 @@ conflicting `ProjectPath` is stale, and SG0043 means the declared `ResourcePath`
 
 ## Build-time path errors (`RKP`)
 
-These are MSBuild errors from the `ResourceKitProject` items, not `SG` analyzer diagnostics. They fire
-before compilation, when the typed `AppHostProjects` class is generated:
+These are MSBuild errors from the `ResourceKitProject`, `ResourceKitPath` and `ResourceKitName` items,
+not `SG` analyzer diagnostics. They fire before compilation, when the typed `AppHostProjects` class is
+generated:
 
 | ID | What it means |
 | - | - |
@@ -98,7 +99,7 @@ before compilation, when the typed `AppHostProjects` class is generated:
 | RKP0004 | Two items generate the same nested class name under `AppHostProjects` |
 | RKP0005 | `Kind="File"` resolves to a directory, or `Kind="Directory"` resolves to a file |
 | RKP0006 | `Kind` is set to a value other than `File` or `Directory` |
-| RKP0007 | `ResourceKitProject`/`ResourceKitPath` items are declared in a project that is not a C# AppHost |
+| RKP0007 | `ResourceKitProject`/`ResourceKitPath`/`ResourceKitName` items are declared in a project that is not a C# AppHost |
 
 ```xml
 <!-- Fails with RKP0001 if the relative depth is wrong. -->
@@ -109,6 +110,9 @@ before compilation, when the typed `AppHostProjects` class is generated:
 
 <!-- Allowed to be absent (submodule, generated folder). -->
 <ResourceKitPath Include="..\..\generated" Name="generated" Optional="true" />
+
+<!-- Name-only resource (container, hosted service): emits only Name, no Path. -->
+<ResourceKitName Include="postgres" />
 ```
 
 See [Project resources](../concepts/Project-Resources.md#typed-paths-apphostprojects).
@@ -178,8 +182,8 @@ and the kit's own `IResourceBuilder<TResource>` would not satisfy it.
 Use unique `PropertyName` values:
 
 ```csharp
-[ResourceDefinition<ProjectResource>("api", PropertyName = "Api")]
-[ResourceDefinition<ProjectResource>("admin", PropertyName = "AdminApi")]
+[ResourceDefinition<DotnetProjectResource>("api", PropertyName = "Api", ProjectPath = "../Api/Api.csproj")]
+[ResourceDefinition<DotnetProjectResource>("admin", PropertyName = "AdminApi", ProjectPath = "../Admin/Admin.csproj")]
 ```
 
 ### Invalid `PropertyName` (SG0008)
