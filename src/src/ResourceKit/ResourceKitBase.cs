@@ -210,7 +210,10 @@ public abstract class ResourceKitBase<THostKit, TResource>
 		}
 
 		if (IsEnabled)
-			IsEnabled = Mode.IsEnabledFor(builder) && IsResourceEnabled(builder);
+		{
+			var mode = HostKit is IHostKitModeOverride { ModeOverride: { } modeOverride } ? modeOverride : Mode;
+			IsEnabled = mode.IsEnabledFor(builder) && IsResourceEnabled(builder);
+		}
 
 		if (!IsEnabled)
 		{

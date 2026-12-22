@@ -59,6 +59,7 @@ exiting the constructor" warning does not apply.
 | SG0044 | Info | A `BuildResource` override only repeats the registration ResourceKit generates from the declared path; the code fix removes it, moving the path into the attribute first when needed |
 | SG0045 | Error | A `[ResourceGroup]` class is nested in another type; it must be declared at namespace scope |
 | SG0046 | Error | A `[ResourceGroup]` class and its host kit are declared with different accessibility |
+| SG0047 | Warning | `RunScript` is set on a resource that is not an Aspire JavaScript app, so it is ignored |
 
 See [Attributes Reference](Attributes-Reference.md) for the rules tied to attribute styles,
 [Project Resources](../concepts/Project-Resources.md) for SG0018/SG0019/SG0041–SG0044 specifics,
@@ -71,7 +72,7 @@ graphs are validated at runtime before any Aspire resource is created.
 
 ## Execution-only vs generation-blocking rules
 
-SG0017, SG0018, SG0019, SG0024, SG0028, SG0042 and SG0043 are **execution-only** rules. They report problems that break the resource at
+SG0017, SG0018, SG0019, SG0024, SG0028, SG0042, SG0043 and SG0047 are **execution-only** rules. They report problems that break the resource at
 runtime (an unset builder property, a project that is never registered, or a base class that cannot build
 a project) but they do **not** prevent source generation. They are reported as warnings so generation
 always proceeds — for example, a resource kit whose `BuildResource` does not yet register its declared

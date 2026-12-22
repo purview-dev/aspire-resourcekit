@@ -568,6 +568,83 @@ public sealed class OptionsHelperTests
 		await Assert.That(args[0]).IsEqualTo("--Url:UseDbGate=false");
 	}
 
+	[Test]
+	public async Task Arguments_GivenPopulatedOptions_FlattensValuesInDeterministicPathOrder()
+	{
+		// Arrange
+		ArgumentOptions options = new()
+		{
+			Name = "api",
+			IsEnabled = true,
+			Mode = ResourceKitMode.Publish,
+			Url = new ResourceKitUrl { Endpoint = "https" },
+			Items = ["a", "b"],
+		};
+
+		// Act
+		var args = OptionsHelper.Arguments("Test", options).Build();
+
+		// Assert
+		string[] expected =
+		[
+			"--Test:IsEnabled=true",
+			"--Test:Items:0=a",
+			"--Test:Items:1=b",
+			"--Test:Mode=Publish",
+			"--Test:Name=api",
+			"--Test:Url:DisplayLocation=SummaryAndDetails",
+			"--Test:Url:Endpoint=https",
+			"--Test:Url:IsEnabled=true",
+		];
+		await Assert.That(string.Join('\n', args)).IsEqualTo(string.Join('\n', expected));
+	}
+
+	[Test]
+	public async Task Arguments_GivenOverridesAndIgnores_AppliesOverridesAndRemovesIgnoredValues()
+	{
+		// Arrange
+		ArgumentOptions options = new() { Name = "api", IsEnabled = true };
+
+		// Act
+		var args = OptionsHelper
+			.Arguments("Test", options)
+			.Override(static o => o.Name = "api-overridden")
+			.Ignore(static o => o.Url)
+			.Build();
+
+		// Assert
+		await Assert.That(args).Contains("--Test:Name=api-overridden");
+		await Assert.That(args).DoesNotContain(arg => arg.StartsWith("--Test:Url:", StringComparison.Ordinal));
+	}
+
+	[Test]
+	public async Task Environment_GivenOptionsWithComputedProperty_DoesNotEmitComputedValue()
+	{
+		// Arrange
+		ArgumentOptions options = new() { Url = new ResourceKitUrl { Endpoint = "https" } };
+
+		// Act
+		var environment = OptionsHelper.Environment("Test", options).Build();
+
+		// Assert
+		await Assert.That(environment.Keys).DoesNotContain("Test__Url__IsAbsolute");
+	}
+
+	sealed class ArgumentOptions
+	{
+		public string Name { get; set; } = "default";
+
+		public bool IsEnabled { get; set; }
+
+		public ResourceKitMode Mode { get; set; } = ResourceKitMode.All;
+
+		public string? Optional { get; set; }
+
+		public ResourceKitUrl Url { get; set; } = new();
+
+		public List<string> Items { get; set; } = [];
+	}
+
 	sealed class ModeOptions
 	{
 		public ResourceKitMode Mode { get; set; }

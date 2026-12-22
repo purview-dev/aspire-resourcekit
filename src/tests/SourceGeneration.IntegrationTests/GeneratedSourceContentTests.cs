@@ -606,6 +606,32 @@ namespace Testing.Resources
 	}
 
 	[Test]
+	public async Task Generate_GivenHostKit_UsesGeneratedBindingAndModeOverride(CancellationToken cancellationToken)
+	{
+		// Arrange
+		const string source = """
+			namespace Testing
+			{
+				[HostKit]
+				partial class TestingHostKit;
+			}
+			""";
+
+		// Act
+		using var result = await GenerateAsync(source, cancellationToken);
+
+		// Assert
+		await Assert.That(result).HasNoErrorDiagnostics();
+		var generated = result.GetSource();
+		await Assert.That(generated).Contains("ModeOverride { get; set; }");
+		await Assert.That(generated).Contains("ModeOverride => Options.ModeOverride;");
+		await Assert.That(generated).Contains("internal void Bind(");
+		await Assert.That(generated).Contains("ResourceKitOptionsBinding.TryParseEnum");
+		await Assert.That(generated).DoesNotContain(".BindConfiguration(");
+		await Assert.That(generated).DoesNotContain(".Get<global::Testing.TestingHostKit.TestingHostKitOptions>");
+	}
+
+	[Test]
 	[Skip(
 		"This test is skipped because the current implementation does not support custom base class names for HostKit."
 	)]

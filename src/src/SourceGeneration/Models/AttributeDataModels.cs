@@ -38,6 +38,9 @@ readonly partial record struct ResourceDefinitionAttributeData(
 	// Aspire JavaScript app resource (AddViteApp, AddNextJsApp, AddNodeApp, AddBunApp, AddDenoApp,
 	// AddJavaScriptApp). Named-property only.
 	[Property] string? ResourcePath,
+	// The run script for an Aspire JavaScript app (AddViteApp, AddNextJsApp, AddNodeApp, AddBunApp,
+	// AddDenoApp, AddJavaScriptApp). Named-property only.
+	[Property] string? RunScript,
 	[GenericTypeArgument] TypeIdentity AspireResourceType
 );
 

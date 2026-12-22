@@ -70,6 +70,26 @@ partial class CodeGenEmiiter
 				context.HostKit.ShouldGenerateOptions ? "Options.Mode" : ModeExpression(context.HostKit.Mode)
 			);
 
+			if (context.HostKit.ShouldGenerateOptions)
+			{
+				context
+					.Writer.NewLine()
+					.XmlInheritDoc()
+					.Property(
+						new(
+							"ModeOverride",
+							TypeLibrary.System.Nullable.MakeGeneric(
+								TypeLibrary.Purview.Aspire.ResourceKit.ResourceKitMode
+							),
+							TypeDeclarationAccessibility.Protected
+						)
+						{
+							IsOverride = true,
+							ExpressionBody = "Options.ModeOverride",
+						}
+					);
+			}
+
 			// Write the typed resource group accessor
 			if (context.HasResourceGroups)
 				GenerateGroupsProperty(context);
@@ -444,6 +464,23 @@ partial class CodeGenEmiiter
 					}
 				);
 
+			context
+				.Writer.NewLine()
+				.XmlSummary(
+					"Gets or sets an optional mode that replaces the configured mode of this host kit, every resource kit it composes and every resource group.",
+					"When set, the value is used instead of each host, kit and group mode during evaluation; intended primarily for tests."
+				)
+				.Property(
+					new(
+						"ModeOverride",
+						TypeLibrary.System.Nullable.MakeGeneric(TypeLibrary.Purview.Aspire.ResourceKit.ResourceKitMode),
+						TypeDeclarationAccessibility.Public
+					)
+					{
+						HasSetter = true,
+					}
+				);
+
 			if (context.HasResourceGroups)
 			{
 				context
@@ -489,6 +526,49 @@ partial class CodeGenEmiiter
 						);
 				}
 			}
+
+			EmitBindMethod(
+				context.Writer,
+				body =>
+				{
+					EmitOptionPropertyBinding(
+						body,
+						"this",
+						"sectionPath",
+						"Mode",
+						OptionBindingKind.Enum,
+						"global::Purview.Aspire.ResourceKit.ResourceKitMode",
+						false
+					);
+					EmitOptionPropertyBinding(
+						body,
+						"this",
+						"sectionPath",
+						"ModeOverride",
+						OptionBindingKind.Enum,
+						"global::Purview.Aspire.ResourceKit.ResourceKitMode",
+						true
+					);
+					if (context.HasResourceGroups)
+						body.MethodCallOn("Groups", "Bind", ["configuration", "sectionPath + \":Groups\""]);
+
+					foreach (
+						var resourceKit in context.HierarchyOrder.AsImmutableArray().Where(static kit => !kit.HasParent)
+					)
+					{
+						body.MethodCallOn(
+							resourceKit.PropertyName,
+							"Bind",
+							["configuration", $"sectionPath + \":{resourceKit.PropertyName}\""]
+						);
+					}
+
+					EmitOptionPropertyBindings(body, "this", "sectionPath", context.HostKit.CustomOptions);
+				},
+				suppressReflectionFallback: context
+					.HostKit.CustomOptions.AsImmutableArray()
+					.Any(static property => property.Kind == OptionBindingKind.Unknown)
+			);
 		}
 	}
 }

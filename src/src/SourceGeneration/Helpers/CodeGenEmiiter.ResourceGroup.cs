@@ -159,6 +159,47 @@ partial class CodeGenEmiiter
 
 				GenerateUrlsOptionsClass(context.Writer, group.Urls);
 			}
+
+			EmitBindMethod(
+				context.Writer,
+				body =>
+				{
+					EmitOptionPropertyBinding(
+						body,
+						"this",
+						"sectionPath",
+						"IsEnabled",
+						OptionBindingKind.Boolean,
+						"bool",
+						false
+					);
+					EmitOptionPropertyBinding(
+						body,
+						"this",
+						"sectionPath",
+						"Mode",
+						OptionBindingKind.Enum,
+						"global::Purview.Aspire.ResourceKit.ResourceKitMode",
+						false
+					);
+					EmitOptionPropertyBinding(
+						body,
+						"this",
+						"sectionPath",
+						"ShowInDashboard",
+						OptionBindingKind.Boolean,
+						"bool",
+						false
+					);
+					if (!group.Urls.IsEmpty)
+						body.MethodCallOn("Urls", "Bind", ["configuration", "sectionPath + \":Urls\""]);
+
+					EmitOptionPropertyBindings(body, "this", "sectionPath", group.CustomOptions);
+				},
+				suppressReflectionFallback: group
+					.CustomOptions.AsImmutableArray()
+					.Any(static property => property.Kind == OptionBindingKind.Unknown)
+			);
 		}
 	}
 
@@ -231,6 +272,22 @@ partial class CodeGenEmiiter
 						}
 					);
 			}
+
+			EmitBindMethod(
+				context.Writer,
+				body =>
+				{
+					foreach (var group in context.ResourceGroups)
+					{
+						body.MethodCallOn(
+							group.PropertyName,
+							"Bind",
+							["configuration", $"sectionPath + \":{group.PropertyName}\""]
+						);
+					}
+				},
+				suppressReflectionFallback: false
+			);
 		}
 	}
 

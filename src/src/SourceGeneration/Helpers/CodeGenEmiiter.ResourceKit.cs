@@ -157,7 +157,7 @@ partial class CodeGenEmiiter
 					}
 
 					if (resourceKit.GeneratesBuildResource)
-						GenerateBuildResource(context.Writer, resourceKit);
+						GenerateBuildResource(context, resourceKit);
 
 					GenerateChildResourceKitProperties(context, resourceKit, cancellationToken);
 				}
@@ -170,9 +170,31 @@ partial class CodeGenEmiiter
 	// A kit that declares ProjectPath/ResourcePath and writes no override gets the one-line registration
 	// generated, so the path is stated once, on the attribute. The call is fully qualified so it does not
 	// depend on the consumer's usings.
-	static void GenerateBuildResource(CodeWriter writer, ResourceKitModel resourceKit) =>
-		writer
-			.NewLine()
+	static void GenerateBuildResource(OutputContext context, ResourceKitModel resourceKit)
+	{
+		var path = resourceKit.GeneratedBuildResourcePath.StringLiteral();
+		string expression;
+
+		if (
+			resourceKit.AspireResourceType == TypeLibrary.Aspire.Hosting.Dotnet.DotnetProjectResource
+			&& context.HostKit.ShouldGenerateOptions
+		)
+		{
+			// Aspire 17 ProjectResourceOptions: launch profile and Kestrel endpoint selection are bindable.
+			expression =
+				$"{resourceKit.GeneratedBuildResourceMethod}(builder, Name, {path}, options => {{ options.LaunchProfileName = Options.LaunchProfileName; options.ExcludeLaunchProfile = Options.ExcludeLaunchProfile; options.ExcludeKestrelEndpoints = Options.ExcludeKestrelEndpoints; }})";
+		}
+		else if (resourceKit.GeneratedBuildResourceScript is { } script)
+		{
+			expression = $"{resourceKit.GeneratedBuildResourceMethod}(builder, Name, {path}, {script.StringLiteral()})";
+		}
+		else
+		{
+			expression = $"{resourceKit.GeneratedBuildResourceMethod}(builder, Name, {path})";
+		}
+
+		context
+			.Writer.NewLine()
 			.XmlInheritDoc()
 			.MethodExpression(
 				new(
@@ -185,10 +207,10 @@ partial class CodeGenEmiiter
 				{
 					IsOverride = true,
 					Parameters = [new("builder", TypeLibrary.Aspire.Hosting.IDistributedApplicationBuilder)],
-					ExpressionBody =
-						$"{resourceKit.GeneratedBuildResourceMethod}(builder, Name, {resourceKit.GeneratedBuildResourcePath.StringLiteral()})",
+					ExpressionBody = expression,
 				}
 			);
+	}
 
 	// The host kit constructs children, so the setter is assembly-internal rather than private. The generated
 	// host and every generated kit live in the consuming compilation.
@@ -334,6 +356,48 @@ partial class CodeGenEmiiter
 					);
 			}
 
+			if (resourceKit.AspireResourceType == TypeLibrary.Aspire.Hosting.Dotnet.DotnetProjectResource)
+			{
+				context
+					.Writer.NewLine()
+					.XmlSummary(
+						"Gets or sets the launch profile used when running the .NET project.",
+						"When null the default launch profile is used; set ExcludeLaunchProfile to ignore launch profiles entirely."
+					)
+					.Property(
+						new(
+							"LaunchProfileName",
+							TypeLibrary.System.String.MakeNullable(context.Writer),
+							TypeDeclarationAccessibility.Public
+						)
+						{
+							HasSetter = true,
+						}
+					);
+
+				context
+					.Writer.NewLine()
+					.XmlSummary("Gets or sets whether launch profiles are excluded when running the .NET project.")
+					.Property(
+						new("ExcludeLaunchProfile", TypeLibrary.System.Boolean, TypeDeclarationAccessibility.Public)
+						{
+							HasSetter = true,
+						}
+					);
+
+				context
+					.Writer.NewLine()
+					.XmlSummary(
+						"Gets or sets whether Kestrel endpoints from launch settings are excluded when running the .NET project."
+					)
+					.Property(
+						new("ExcludeKestrelEndpoints", TypeLibrary.System.Boolean, TypeDeclarationAccessibility.Public)
+						{
+							HasSetter = true,
+						}
+					);
+			}
+
 			if (!resourceKit.Urls.IsEmpty)
 			{
 				context
@@ -349,6 +413,87 @@ partial class CodeGenEmiiter
 
 				GenerateUrlsOptionsClass(context.Writer, resourceKit.Urls);
 			}
+
+			EmitBindMethod(
+				context.Writer,
+				body =>
+				{
+					EmitOptionPropertyBinding(
+						body,
+						"this",
+						"sectionPath",
+						"Name",
+						OptionBindingKind.String,
+						"string",
+						false
+					);
+					EmitOptionPropertyBinding(
+						body,
+						"this",
+						"sectionPath",
+						"IsEnabled",
+						OptionBindingKind.Boolean,
+						"bool",
+						false
+					);
+					EmitOptionPropertyBinding(
+						body,
+						"this",
+						"sectionPath",
+						"Mode",
+						OptionBindingKind.Enum,
+						"global::Purview.Aspire.ResourceKit.ResourceKitMode",
+						false
+					);
+					if (resourceKit.AspireResourceType == TypeLibrary.Aspire.Hosting.Dotnet.DotnetProjectResource)
+					{
+						EmitOptionPropertyBinding(
+							body,
+							"this",
+							"sectionPath",
+							"LaunchProfileName",
+							OptionBindingKind.String,
+							"string",
+							false
+						);
+						EmitOptionPropertyBinding(
+							body,
+							"this",
+							"sectionPath",
+							"ExcludeLaunchProfile",
+							OptionBindingKind.Boolean,
+							"bool",
+							false
+						);
+						EmitOptionPropertyBinding(
+							body,
+							"this",
+							"sectionPath",
+							"ExcludeKestrelEndpoints",
+							OptionBindingKind.Boolean,
+							"bool",
+							false
+						);
+					}
+
+					foreach (var child in context.ChildrenOf(resourceKit))
+					{
+						body.MethodCallOn(
+							child.PropertyName,
+							"Bind",
+							["configuration", $"sectionPath + \":{child.PropertyName}\""]
+						);
+					}
+
+					if (!resourceKit.Urls.IsEmpty)
+						body.MethodCallOn("Urls", "Bind", ["configuration", "sectionPath + \":Urls\""]);
+
+					EmitOptionPropertyBindings(body, "this", "sectionPath", resourceKit.CustomOptions);
+				},
+				suppressReflectionFallback: resourceKit
+					.CustomOptions.AsImmutableArray()
+					.Any(static property => property.Kind == OptionBindingKind.Unknown)
+			);
 		}
 	}
 }

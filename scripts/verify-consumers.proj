@@ -20,6 +20,7 @@
 		<UnzipDir>$(VerifyRoot)/package</UnzipDir>
 		<ConsumerDir>$(VerifyRoot)/consumer</ConsumerDir>
 		<ConsumerV2Dir>$(VerifyRoot)/consumer-v2</ConsumerV2Dir>
+		<ConsumerAotDir>$(VerifyRoot)/consumer-aot</ConsumerAotDir>
 		<!--
 			The packed version usually already sits in the machine-wide NuGet cache from an earlier run, and
 			NuGet restores a cached version without consulting the feed, so the consumers would build
@@ -36,7 +37,7 @@
 
 	<Target
 		Name="VerifyConsumers"
-		DependsOnTargets="PackPackage;AssertPackageShape;BuildConsumer;BuildV2Consumer;AssertConsumersUsedThisPackage"
+		DependsOnTargets="PackPackage;AssertPackageShape;BuildConsumer;BuildV2Consumer;BuildAotConsumer;AssertConsumersUsedThisPackage"
 	>
 		<Message Importance="high" Text="verify-consumers: passed." />
 	</Target>
@@ -360,6 +361,42 @@
 			Importance="high"
 			Text="Project V2 consumer build ok: @(_V2ConsumerGenerated->Count()) generated files from the packaged analyzer."
 		/>
+	</Target>
+
+	<!--
+		5. Build a consumer with the trimming and AOT analyzers enabled. The generated options binding
+		and host extension must not emit IL2xxx/IL3xxx warnings on the published AppHost path.
+	-->
+	<Target Name="BuildAotConsumer" DependsOnTargets="AssertPackageShape">
+		<MakeDir Directories="$(ConsumerAotDir)" />
+
+		<XmlPeek
+			XmlInputPath="$(RepoRoot)/Directory.Packages.props"
+			Query="/Project/PropertyGroup/AspireVersion/text()"
+		>
+			<Output TaskParameter="Result" PropertyName="AspireVersionPinned" />
+		</XmlPeek>
+
+		<Copy
+			SourceFiles="$(MSBuildThisFileDirectory)verify-consumers/Kits.Aot.cs;$(MSBuildThisFileDirectory)verify-consumers/nuget.config"
+			DestinationFolder="$(ConsumerAotDir)"
+		/>
+
+		<WriteLinesToFile File="$(ConsumerAotDir)/Directory.Packages.props" Lines="&lt;Project /&gt;" Overwrite="true" />
+		<WriteLinesToFile File="$(ConsumerAotDir)/Directory.Build.props" Lines="&lt;Project /&gt;" Overwrite="true" />
+
+		<WriteLinesToFile
+			File="$(ConsumerAotDir)/ConsumerAot.csproj"
+			Lines="&lt;Project Sdk=&quot;Microsoft.NET.Sdk&quot;&gt;;&lt;PropertyGroup&gt;;&lt;TargetFramework&gt;net10.0&lt;/TargetFramework&gt;;&lt;IsAotCompatible&gt;true&lt;/IsAotCompatible&gt;;&lt;EnableTrimAnalyzer&gt;true&lt;/EnableTrimAnalyzer&gt;;&lt;EnableAotAnalyzer&gt;true&lt;/EnableAotAnalyzer&gt;;&lt;TreatWarningsAsErrors&gt;true&lt;/TreatWarningsAsErrors&gt;;&lt;/PropertyGroup&gt;;&lt;ItemGroup&gt;;&lt;PackageReference Include=&quot;$(PackageId)&quot; Version=&quot;$(PackedVersion)&quot; /&gt;;&lt;PackageReference Include=&quot;Aspire.Hosting&quot; Version=&quot;$(AspireVersionPinned)&quot; /&gt;;&lt;/ItemGroup&gt;;&lt;/Project&gt;"
+			Overwrite="true"
+		/>
+
+		<Exec
+			Command="dotnet build &quot;$(ConsumerAotDir)/ConsumerAot.csproj&quot; -c Release -v minimal -p:RestorePackagesPath=&quot;$(ConsumerPackagesDir)&quot;"
+			WorkingDirectory="$(ConsumerAotDir)"
+		/>
+
+		<Message Importance="high" Text="AOT/trim consumer build ok." />
 	</Target>
 
 </Project>

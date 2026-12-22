@@ -181,6 +181,8 @@ public sealed class ResourceKitHierarchyRulesTests
 			Urls: EquatableArray<UrlModel>.Empty,
 			GeneratedBuildResourceMethod: null,
 			GeneratedBuildResourcePath: null,
+			GeneratedBuildResourceScript: null,
+			CustomOptions: EquatableArray<OptionPropertyModel>.Empty,
 			Location: default
 		);
 

@@ -53,6 +53,7 @@ public sealed class ResourceKitDiagnosticAnalyzer : DiagnosticAnalyzer
 			DiagnosticLibrary.DuplicateResourceKitChildPropertyName,
 			DiagnosticLibrary.ResourceGroupMustBeTopLevel,
 			DiagnosticLibrary.ResourceGroupAccessibilityMismatch,
+			DiagnosticLibrary.RunScriptRequiresJavaScriptAppResource,
 		];
 
 	public override void Initialize(AnalysisContext context)

@@ -28,3 +28,11 @@ interface IResourceKitGating
 
 	void ApplyGates(bool hostEnabled, bool groupsEnabled, bool ancestorsEnabled);
 }
+
+/// <summary>
+/// Lets a resource kit consult the host-level mode override while evaluating its own configured mode.
+/// </summary>
+interface IHostKitModeOverride
+{
+	ResourceKitMode? ModeOverride { get; }
+}

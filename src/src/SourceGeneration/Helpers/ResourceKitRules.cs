@@ -60,7 +60,8 @@ static class ResourceKitRules
 		DiagnosticLibrary.ResourceKitParentUnavailable.Id,
 		DiagnosticLibrary.DuplicateResourceKitChildPropertyName.Id,
 		DiagnosticLibrary.ResourceGroupMustBeTopLevel.Id,
-		DiagnosticLibrary.ResourceGroupAccessibilityMismatch.Id
+		DiagnosticLibrary.ResourceGroupAccessibilityMismatch.Id,
+		DiagnosticLibrary.RunScriptRequiresJavaScriptAppResource.Id
 	);
 
 	/// <summary>
@@ -97,7 +98,8 @@ static class ResourceKitRules
 		DiagnosticLibrary.ProjectPathAndResourcePathConflict.Id,
 		DiagnosticLibrary.ResourcePathRequiresPathResource.Id,
 		DiagnosticLibrary.MultiplePrimaryGroups.Id,
-		DiagnosticLibrary.RelativeUrlWithoutEndpoints.Id
+		DiagnosticLibrary.RelativeUrlWithoutEndpoints.Id,
+		DiagnosticLibrary.RunScriptRequiresJavaScriptAppResource.Id
 	);
 
 	public static bool IsAnalyzerOwned(DiagnosticDescriptor descriptor) => AnalyzerOwnedRuleIds.Contains(descriptor.Id);
@@ -129,7 +131,8 @@ static class ResourceKitRules
 		TypeIdentity ExtensionsType,
 		string MethodName,
 		string PathPropertyName,
-		string? Path
+		string? Path,
+		string? Script = null
 	)
 	{
 		public bool HasPath => Path is not null;
@@ -163,6 +166,7 @@ static class ResourceKitRules
 
 		var projectPath = NormalizeDeclaredPath(matchedAttribute.Instance.ProjectPath);
 		var resourcePath = NormalizeDeclaredPath(matchedAttribute.Instance.ResourcePath);
+		var runScript = NormalizeDeclaredPath(matchedAttribute.Instance.RunScript);
 		TypeIdentity identity = new(resourceType);
 
 		// ResourcePath wins over ProjectPath (SG0042 reports a conflict), matching SG0018.
@@ -180,7 +184,8 @@ static class ResourceKitRules
 				TypeLibrary.Aspire.Hosting.JavaScriptHostingExtensions,
 				"AddViteApp",
 				"ResourcePath",
-				resourcePath
+				resourcePath,
+				runScript
 			);
 
 		if (identity == TypeLibrary.Aspire.Hosting.JavaScript.NextJsAppResource)
@@ -188,8 +193,33 @@ static class ResourceKitRules
 				TypeLibrary.Aspire.Hosting.JavaScriptHostingExtensions,
 				"AddNextJsApp",
 				"ResourcePath",
-				resourcePath
+				resourcePath,
+				runScript
 			);
+
+		if (
+			identity == TypeLibrary.Aspire.Hosting.JavaScript.NodeAppResource
+			|| identity == TypeLibrary.Aspire.Hosting.JavaScript.BunAppResource
+			|| identity == TypeLibrary.Aspire.Hosting.JavaScript.DenoAppResource
+		)
+		{
+			var methodName =
+				identity == TypeLibrary.Aspire.Hosting.JavaScript.NodeAppResource ? "AddNodeApp"
+				: identity == TypeLibrary.Aspire.Hosting.JavaScript.BunAppResource ? "AddBunApp"
+				: "AddDenoApp";
+
+			// These methods need a script path, so a generated BuildResource is possible only when the
+			// attribute declares RunScript; otherwise the hand-written override stays the default.
+			return runScript is null
+				? null
+				: new(
+					TypeLibrary.Aspire.Hosting.JavaScriptHostingExtensions,
+					methodName,
+					"ResourcePath",
+					resourcePath,
+					runScript
+				);
+		}
 
 		return null;
 	}
@@ -254,6 +284,73 @@ static class ResourceKitRules
 	}
 
 	static string? NormalizeDeclaredPath(string? path) => string.IsNullOrWhiteSpace(path) ? null : path;
+
+	public static EquatableArray<OptionPropertyModel> GetCustomOptionProperties(
+		INamedTypeSymbol kitSymbol,
+		string optionsTypeName
+	)
+	{
+		List<OptionPropertyModel> properties = [];
+		foreach (var optionsType in kitSymbol.GetTypeMembers(optionsTypeName))
+		{
+			foreach (var property in optionsType.GetMembers().OfType<IPropertySymbol>())
+			{
+				if (
+					property.IsStatic
+					|| property.IsIndexer
+					|| property.DeclaredAccessibility != Accessibility.Public
+					|| property.SetMethod is null
+				)
+					continue;
+
+				properties.Add(ToOptionPropertyModel(property));
+			}
+		}
+
+		return EquatableArray<OptionPropertyModel>.Create([
+			.. properties
+				.GroupBy(static property => property.Name, StringComparer.Ordinal)
+				.Select(static group => group.First())
+				.OrderBy(static property => property.Name, StringComparer.Ordinal),
+		]);
+	}
+
+	static OptionPropertyModel ToOptionPropertyModel(IPropertySymbol property)
+	{
+		var type = property.Type;
+		var nullableValueType = false;
+		if (
+			type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
+			&& nullable.TypeArguments.Length == 1
+		)
+		{
+			nullableValueType = true;
+			type = nullable.TypeArguments[0];
+		}
+
+		var typeName = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+		var kind = type.SpecialType switch
+		{
+			SpecialType.System_String => OptionBindingKind.String,
+			SpecialType.System_Boolean => OptionBindingKind.Boolean,
+			SpecialType.System_Int32 => OptionBindingKind.Int32,
+			SpecialType.System_Int64 => OptionBindingKind.Int64,
+			SpecialType.System_Double => OptionBindingKind.Double,
+			SpecialType.System_Decimal => OptionBindingKind.Decimal,
+			_ when type.TypeKind == TypeKind.Enum => OptionBindingKind.Enum,
+			_ => type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) switch
+			{
+				"global::System.Guid" => OptionBindingKind.Guid,
+				"global::System.DateTime" => OptionBindingKind.DateTime,
+				"global::System.DateTimeOffset" => OptionBindingKind.DateTimeOffset,
+				"global::System.TimeSpan" => OptionBindingKind.TimeSpan,
+				"global::System.Uri" => OptionBindingKind.Uri,
+				_ => OptionBindingKind.Unknown,
+			},
+		};
+
+		return new(property.Name, kind, typeName, nullableValueType);
+	}
 
 	public static ImmutableArray<RuleEvaluation> EvaluateHostKit(
 		INamedTypeSymbol symbol,
@@ -477,6 +574,21 @@ static class ResourceKitRules
 		// A kit with no override gets a generated BuildResource that adds the declared path, so there is
 		// nothing hand-written to compare.
 		var buildResourceIsGenerated = GetGeneratedBuildResource(symbol, matchedAttribute) is not null;
+
+		if (
+			!string.IsNullOrWhiteSpace(matchedAttribute.Instance.RunScript)
+			&& !IsJavaScriptAppResource(matchedAttribute, symbol)
+		)
+		{
+			diagnostics.Add(
+				new(
+					DiagnosticLibrary.RunScriptRequiresJavaScriptAppResource,
+					IsBlocking: false,
+					GetLocation(matchedAttribute.Attribute, cancellationToken) ?? GetLocation(symbol),
+					[symbol.Name, resolvedResourceType.MetadataFullName]
+				)
+			);
+		}
 
 		var isDotnetProjectResource = resolvedResourceType == TypeLibrary.Aspire.Hosting.Dotnet.DotnetProjectResource;
 		if (isDotnetProjectResource)

@@ -88,6 +88,20 @@ protected override IResourceBuilder<DotnetProjectResource> BuildResource(IDistri
 references and `WithEnvironment` work as they do for any other resource. Put that configuration in
 `ConfigureResource`, which leaves the generated `BuildResource` in place.
 
+`AddDotnetProject` accepts a project file (`.csproj`, `.fsproj`, `.vbproj`), a file-based C# app
+(`.cs`), or a directory containing one supported project. `ProjectPath`, `ResourcePath` and
+`ResourceKitProject` support all of these forms.
+
+The generated options for a `DotnetProjectResource` kit include Aspire 17's `ProjectResourceOptions`:
+`LaunchProfileName`, `ExcludeLaunchProfile` and `ExcludeKestrelEndpoints`, bound from configuration and
+passed to `AddDotnetProject`. This lets a test disable launch profiles or Kestrel endpoints without
+editing `launchSettings.json`.
+
+Aspire 17 also creates supporting build resources (for example `DotnetProjectBuildResource` and
+`ProjectRebuilderResource`) and JavaScript package-installer resources. They are outside the ResourceKit
+kit graph, so exclude or ignore them explicitly in dashboard or diagram tooling when you do not want
+them shown.
+
 ### Writing `BuildResource` yourself
 
 Write the override when registration needs more than the name and path, such as the `configure`
@@ -182,11 +196,14 @@ partial class WorkerResourceKit
 ```
 
 - `BuildResource` is generated for `ViteAppResource` (`AddViteApp`) and `NextJsAppResource`
-  (`AddNextJsApp`), leaving the run script at its `"dev"` default. Pass a different script, and the
-  override is yours to write. SG0044 reports an override that only repeats the generated call,
+  (`AddNextJsApp`), leaving the run script at its `"dev"` default; set `RunScript` on the attribute to
+  generate a different script. SG0044 reports an override that only repeats the generated call,
   including one that passes `"dev"` explicitly.
-- Node, Bun and Deno apps, and a kit declared against the `JavaScriptAppResource` base type, always
-  need a hand-written override.
+- Node, Bun and Deno apps are generated once `RunScript` is declared, for example
+  `[ResourceDefinition<NodeAppResource>("worker", ResourcePath = "../worker", RunScript = "server.js")]`.
+  Without `RunScript` they keep a hand-written override. A kit declared against the
+  `JavaScriptAppResource` base type always needs a hand-written override. `RunScript` on any other
+  resource type reports SG0047.
 
 - Supported methods: `AddViteApp`, `AddNextJsApp`, `AddNodeApp`, `AddBunApp`, `AddDenoApp`,
   `AddJavaScriptApp`. The path is read from the `appDirectory` parameter (or `path` /

@@ -62,6 +62,7 @@ Options:
 | `Parent` | `Type?` | `null` | The resource kit that owns this kit. Use `Parent = typeof(TParentKit)`. |
 | `ProjectPath` | `string?` | `null` | The project path for Aspire 17 Project V2 (`AddDotnetProject`). Only used with `DotnetProjectResource` (SG0041). |
 | `ResourcePath` | `string?` | `null` | The path for a resource added by path: `AddDotnetProject` or an Aspire JavaScript app (`AddViteApp`, `AddNextJsApp`, `AddNodeApp`, `AddBunApp`, `AddDenoApp`, `AddJavaScriptApp`). Other resource types report SG0043. |
+| `RunScript` | `string?` | `null` | The npm run script for an Aspire JavaScript app. Enables generated `BuildResource` for Node, Bun and Deno apps and custom Vite/Next.js scripts; other resource types report SG0047. |
 | `AspireResourceType` | generic type argument | `null` | The Aspire `IResource` type (generic style only). |
 
 `Parent` gives the child a typed `Parent` property, a parent-aware constructor, a parent-before-child build
@@ -77,15 +78,19 @@ argument and the path. With no `BuildResource` override, ResourceKit generates
 partial class ApiResourceKit;
 ```
 
-`ResourcePath` is the general form and works for the same .NET project plus Aspire JavaScript app
-resources. When both are set, `ResourcePath` is used and the two must agree (SG0042). A
-`ViteAppResource` or `NextJsAppResource` kit gets `AddViteApp`/`AddNextJsApp` generated with the
-default `"dev"` script. Node, Bun and Deno apps need a script path, so they keep a hand-written
-override:
+`ResourcePath` is the general form and works for the same .NET project (a `.csproj`/`.fsproj`/`.vbproj`,
+a file-based `.cs` app, or a project directory) plus Aspire JavaScript app resources. When both paths
+are set, `ResourcePath` is used and the two must agree (SG0042). A `ViteAppResource` or
+`NextJsAppResource` kit gets `AddViteApp`/`AddNextJsApp` generated with the default `"dev"` script;
+set `RunScript` to generate a different script, or for Node, Bun and Deno apps (which need the script
+argument):
 
 ```csharp
 [ResourceDefinition<ViteAppResource>("web", ResourcePath = "../../../web/packages/vite-app")]
 partial class WebResourceKit;
+
+[ResourceDefinition<NodeAppResource>("worker", ResourcePath = "../../../web/worker", RunScript = "server.js")]
+partial class WorkerResourceKit;
 ```
 
 When you write `BuildResource` yourself, ResourceKit generates nothing. SG0018 then reports an

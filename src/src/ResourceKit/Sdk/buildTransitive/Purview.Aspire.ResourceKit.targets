@@ -33,7 +33,7 @@
 		visible to itself.
 
 		Three item types feed the same class:
-			ResourceKitProject  a .NET project or a JavaScript app directory.
+			ResourceKitProject  a .NET project, file-based C# app (.cs), project directory, or JavaScript app directory.
 			ResourceKitPath     any other file or directory (Dockerfile, certificate, config).
 			ResourceKitName     a resource name with no path (a container, hosted service); emits Name only.
 
@@ -99,7 +99,7 @@
 		<Error
 			Code="RKP0001"
 			Condition="'%(_ResourceKitProjectToValidate.Optional)' != 'true' and !Exists('%(_ResourceKitProjectToValidate.CheckPath)')"
-			Text="ResourceKitProject/ResourceKitPath '%(_ResourceKitProjectToValidate.Identity)' does not exist relative to '$(MSBuildProjectDirectory)'. Fix the relative path, or set Optional=&quot;true&quot; on the item when it is allowed to be absent."
+			Text="ResourceKitProject/ResourceKitPath '%(_ResourceKitProjectToValidate.Identity)' does not exist relative to '$(MSBuildProjectDirectory)'. Declare a .csproj, a file-based C# app (.cs), a project directory, an app directory, or any other existing file or directory; fix the relative path, or set Optional=&quot;true&quot; on the item when it is allowed to be absent."
 		/>
 		<Error
 			Code="RKP0005"

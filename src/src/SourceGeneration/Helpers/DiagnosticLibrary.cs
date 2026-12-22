@@ -448,4 +448,14 @@ static class DiagnosticLibrary
 		isEnabledByDefault: true,
 		description: "A group derives from ResourceKitGroup<THostKit>, and the host kit exposes it through public members of types nested in the host kit, so the two declarations must have the same accessibility: a public group paired with an internal host kit derives from a less accessible base, and an internal group paired with a public host kit is exposed by a more accessible member."
 	);
+
+	public static readonly DiagnosticDescriptor RunScriptRequiresJavaScriptAppResource = new(
+		id: "SG0047",
+		title: "RunScript requires an Aspire JavaScript app resource",
+		messageFormat: "'{0}' sets RunScript, which is only used with an Aspire JavaScript app resource; the declared resource is '{1}'",
+		category: Category,
+		defaultSeverity: DiagnosticSeverity.Warning,
+		isEnabledByDefault: true,
+		description: "RunScript names the npm script an Aspire JavaScript app runs. Any resource type other than a JavaScript app resource does not use it, so the value is ignored."
+	);
 }

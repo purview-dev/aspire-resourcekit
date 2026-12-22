@@ -64,7 +64,7 @@ feature off again.
 | File-based apps, `#:include`, `dotnet run -e` | Repository workflows are solution/project based; these are developer convenience features with no CI or package contract |
 | Container publishing, multi-arch builds, `SOURCE_DATE_EPOCH` | The repository publishes a NuGet package, not a container image |
 | Mobile test targets / device selection | Not applicable |
-| `PublishReadyToRun` / Native AOT | The package is a library and an analyzer; the consumer owns deployment, and R2R/AOT would change the shipped asset contract |
+| Native AOT publishing | The package is a library and an analyzer; the consumer owns deployment, and publishing R2R/AOT would change the shipped asset contract. The runtime project sets `IsAotCompatible=true` and the generated binder is reflection-free, while `OptionsHelper` is annotated as a reflection-based test helper. `verify-consumers` builds an AOT/trim consumer to guard the generated AppHost path. |
 | Union types / `closed` hierarchies | Assessed below; no suitable API in this library |
 
 ## Dependency floor

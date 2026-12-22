@@ -136,9 +136,15 @@ public sealed partial class ExampleHostKitOptions
     public global::Purview.Aspire.ResourceKit.ResourceKitMode Mode { get; set; } =
         global::Purview.Aspire.ResourceKit.ResourceKitMode.All;
 
+    public global::Purview.Aspire.ResourceKit.ResourceKitMode? ModeOverride { get; set; }
+
     public ExampleAPIKitOptions ExampleAPI { get; init; } = new();
 }
 ```
+
+Every generated options class also gets an internal `Bind(IConfiguration configuration, string
+sectionPath)` method. It binds the generated properties without reflection, which keeps the generated
+AppHost path trim- and AOT-analyzer clean; `OptionsHelper` remains the reflection-based test helper.
 
 Only roots are host-level options. A child kit's options are a property on its parent's options, mirroring
 the ownership hierarchy:
@@ -170,6 +176,9 @@ public sealed partial class ExampleAPIKitOptions
 
 The generated host kit and every generated resource kit override `Mode` from those options, so
 `Build` gates on the configured mode before `IsResourceEnabled(builder)` and `BuildResource(...)` run.
+The generated host kit also overrides `ModeOverride`; a non-null value replaces the mode used to
+evaluate the host, its kits and its groups. A `DotnetProjectResource` kit's options additionally carry
+`LaunchProfileName`, `ExcludeLaunchProfile` and `ExcludeKestrelEndpoints`, passed to `AddDotnetProject`.
 
 `Name` is decorated with `[Required(AllowEmptyStrings = false)]`; the generated extension method calls
 `ValidateOnStart()`.

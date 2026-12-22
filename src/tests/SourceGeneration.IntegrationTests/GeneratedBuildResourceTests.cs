@@ -16,6 +16,9 @@ public sealed class GeneratedBuildResourceTests : ResourceKitSourceGeneratorTest
 	const string GeneratedDotnetCall =
 		"global::Aspire.Hosting.DotnetProjectHostingExtensions.AddDotnetProject(builder, Name, ";
 
+	const string GeneratedDotnetOptions =
+		"options => { options.LaunchProfileName = Options.LaunchProfileName; options.ExcludeLaunchProfile = Options.ExcludeLaunchProfile; options.ExcludeKestrelEndpoints = Options.ExcludeKestrelEndpoints; })";
+
 	const string JavaScriptStubs = """
 		namespace Aspire.Hosting.JavaScript
 		{
@@ -84,7 +87,7 @@ public sealed class GeneratedBuildResourceTests : ResourceKitSourceGeneratorTest
 			.Contains(
 				"protected override global::Aspire.Hosting.ApplicationModel.IResourceBuilder<global::Aspire.Hosting.Dotnet.DotnetProjectResource> BuildResource("
 			);
-		await Assert.That(generated).Contains(GeneratedDotnetCall + "\"../Api/Api.csproj\")");
+		await Assert.That(generated).Contains(GeneratedDotnetCall + "\"../Api/Api.csproj\", " + GeneratedDotnetOptions);
 	}
 
 	[Test]
@@ -115,7 +118,9 @@ public sealed class GeneratedBuildResourceTests : ResourceKitSourceGeneratorTest
 
 		// Assert
 		await Assert.That(result).HasNoErrorDiagnostics();
-		await Assert.That(result.GetSource()).Contains(GeneratedDotnetCall + "\"../Api/Api.csproj\")");
+		await Assert
+			.That(result.GetSource())
+			.Contains(GeneratedDotnetCall + "\"../Api/Api.csproj\", " + GeneratedDotnetOptions);
 	}
 
 	[Test]
@@ -140,7 +145,9 @@ public sealed class GeneratedBuildResourceTests : ResourceKitSourceGeneratorTest
 
 		// Assert
 		await Assert.That(result).HasNoErrorDiagnostics();
-		await Assert.That(result.GetSource()).Contains(GeneratedDotnetCall + "\"../Api/Api.csproj\")");
+		await Assert
+			.That(result.GetSource())
+			.Contains(GeneratedDotnetCall + "\"../Api/Api.csproj\", " + GeneratedDotnetOptions);
 	}
 
 	[Test]
@@ -165,7 +172,9 @@ public sealed class GeneratedBuildResourceTests : ResourceKitSourceGeneratorTest
 
 		// Assert
 		await Assert.That(result).HasNoErrorDiagnostics();
-		await Assert.That(result.GetSource()).Contains(GeneratedDotnetCall + "\"../Api/Api.csproj\")");
+		await Assert
+			.That(result.GetSource())
+			.Contains(GeneratedDotnetCall + "\"../Api/Api.csproj\", " + GeneratedDotnetOptions);
 	}
 
 	[Test]
@@ -256,6 +265,120 @@ public sealed class GeneratedBuildResourceTests : ResourceKitSourceGeneratorTest
 		// Assert
 		await Assert.That(result).HasNoErrorDiagnostics();
 		await Assert.That(result.GetSource()).DoesNotContain("JavaScriptHostingExtensions.AddNodeApp(builder");
+	}
+
+	[Test]
+	public async Task Generate_GivenNodeAppResourcePathAndRunScript_GeneratesAddNodeApp(
+		CancellationToken cancellationToken
+	)
+	{
+		// Arrange
+		var source =
+			JavaScriptStubs
+			+ """
+				namespace Testing
+				{
+					[HostKit]
+					partial class TestingHostKit;
+
+					[ResourceDefinition<global::Aspire.Hosting.JavaScript.NodeAppResource>("node", ResourcePath = "../node", RunScript = "server.js")]
+					sealed partial class NodeKit;
+				}
+				""";
+
+		// Act
+		using var result = await GenerateAsync(source, cancellationToken);
+
+		// Assert
+		await Assert.That(result).HasNoErrorDiagnostics();
+		await Assert
+			.That(result.GetSource())
+			.Contains(
+				"global::Aspire.Hosting.JavaScriptHostingExtensions.AddNodeApp(builder, Name, \"../node\", \"server.js\")"
+			);
+	}
+
+	[Test]
+	public async Task Generate_GivenViteAppResourcePathAndRunScript_GeneratesAddViteAppWithScript(
+		CancellationToken cancellationToken
+	)
+	{
+		// Arrange
+		var source =
+			JavaScriptStubs
+			+ """
+				namespace Testing
+				{
+					[HostKit]
+					partial class TestingHostKit;
+
+					[ResourceDefinition<global::Aspire.Hosting.JavaScript.ViteAppResource>("web", ResourcePath = "../web", RunScript = "start")]
+					sealed partial class WebKit;
+				}
+				""";
+
+		// Act
+		using var result = await GenerateAsync(source, cancellationToken);
+
+		// Assert
+		await Assert.That(result).HasNoErrorDiagnostics();
+		await Assert
+			.That(result.GetSource())
+			.Contains(
+				"global::Aspire.Hosting.JavaScriptHostingExtensions.AddViteApp(builder, Name, \"../web\", \"start\")"
+			);
+	}
+
+	[Test]
+	public async Task Generate_GivenRunScriptOnNonJavaScriptResource_ReportsRunScriptRequiresJavaScriptAppResource(
+		CancellationToken cancellationToken
+	)
+	{
+		// Arrange
+		const string source = """
+			namespace Testing
+			{
+				[HostKit]
+				partial class TestingHostKit;
+
+				[ResourceDefinition<global::Aspire.Hosting.Dotnet.DotnetProjectResource>("api", ProjectPath = "../Api/Api.csproj", RunScript = "start")]
+				sealed partial class ApiKit;
+			}
+			""";
+
+		// Act
+		using var result = await GenerateAsync(source, cancellationToken);
+
+		// Assert
+		await Assert.That(result).HasDiagnostic(DiagnosticLibrary.RunScriptRequiresJavaScriptAppResource);
+	}
+
+	[Test]
+	public async Task Generate_GivenDotnetProjectKit_GeneratesProjectResourceOptionsBindings(
+		CancellationToken cancellationToken
+	)
+	{
+		// Arrange
+		const string source = """
+			namespace Testing
+			{
+				[HostKit]
+				partial class TestingHostKit;
+
+				[ResourceDefinition<global::Aspire.Hosting.Dotnet.DotnetProjectResource>("api", ProjectPath = "../Api/Api.csproj")]
+				sealed partial class ApiKit;
+			}
+			""";
+
+		// Act
+		using var result = await GenerateAsync(source, cancellationToken);
+
+		// Assert
+		await Assert.That(result).HasNoErrorDiagnostics();
+		var generated = result.GetSource();
+		await Assert.That(generated).Contains("public string? LaunchProfileName { get; set; }");
+		await Assert.That(generated).Contains("public bool ExcludeLaunchProfile { get; set; }");
+		await Assert.That(generated).Contains("public bool ExcludeKestrelEndpoints { get; set; }");
 	}
 
 	protected override ResourceKitSourceGeneratorTestOptions OnBeforeRun(

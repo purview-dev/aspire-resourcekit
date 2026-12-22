@@ -72,6 +72,7 @@ need more. Every participating class must be `partial` (`SG0001`).
 | `Parent` | `Type?` | `null` | the owning resource kit: `Parent = typeof(TParentKit)` |
 | `ProjectPath` | `string?` | `null` | Aspire 17 Project V2 project path (`AddDotnetProject`); only used with `DotnetProjectResource` (`SG0041`) |
 | `ResourcePath` | `string?` | `null` | the path for any path-based resource (`AddDotnetProject`, the JavaScript `Add*App` methods); wins over `ProjectPath` (`SG0042`), ignored on other resources (`SG0043`) |
+| `RunScript` | `string?` | `null` | the npm run script for an Aspire JavaScript app; generates `AddNodeApp`/`AddBunApp`/`AddDenoApp` and custom Vite/Next.js scripts; non-JS resources report `SG0047` |
 | `AspireResourceType` | generic type argument | `null` | the Aspire `IResource` type — generic style only |
 
 `Mode` accepts a named property or a constructor argument on both attributes, and configuration can
@@ -284,7 +285,10 @@ using Aspire.Hosting.Dotnet;
 partial class ApiResourceKit;
 ```
 
-With no override, ResourceKit generates `BuildResource` as `AddDotnetProject(builder, Name, path)`.
+With no override, ResourceKit generates `BuildResource` as `AddDotnetProject(builder, Name, path)` and
+generates `LaunchProfileName`, `ExcludeLaunchProfile` and `ExcludeKestrelEndpoints` options passed into
+`AddDotnetProject`. `ProjectPath` may be a `.csproj`/`.fsproj`/`.vbproj`, a file-based `.cs` app, or a
+project directory.
 Write the override only when registration needs more, such as the `configure` callback or a fluent
 call on the result. If an override only repeats the generated call, `SG0044` reports it, and its code
 fix deletes it, moving the path into `ProjectPath` first if the attribute has none. The generator never

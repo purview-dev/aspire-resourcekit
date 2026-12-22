@@ -68,6 +68,9 @@ static partial class TypeLibraryGenerator
 	[TypeRef("Microsoft.Extensions.Configuration")]
 	static readonly TypeIdentity ConfigurationBinder = default;
 
+	[TypeRef("Microsoft.Extensions.Configuration")]
+	static readonly TypeIdentity IConfiguration = default;
+
 	// Required for Options
 	[TypeRef("Microsoft.Extensions.Options")]
 	static readonly TypeIdentity OptionsBuilder = default;
@@ -96,6 +99,15 @@ static partial class TypeLibraryGenerator
 
 	[TypeRef("Aspire.Hosting.JavaScript")]
 	static readonly TypeIdentity NextJsAppResource = default;
+
+	[TypeRef("Aspire.Hosting.JavaScript")]
+	static readonly TypeIdentity NodeAppResource = default;
+
+	[TypeRef("Aspire.Hosting.JavaScript")]
+	static readonly TypeIdentity BunAppResource = default;
+
+	[TypeRef("Aspire.Hosting.JavaScript")]
+	static readonly TypeIdentity DenoAppResource = default;
 
 	// The extension classes a generated BuildResource calls through, fully qualified so the generated
 	// source never depends on the consumer's usings.

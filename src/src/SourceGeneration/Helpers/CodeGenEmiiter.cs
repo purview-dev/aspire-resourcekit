@@ -66,6 +66,68 @@ static partial class CodeGenEmiiter
 						}
 					);
 			}
+
+			EmitBindMethod(
+				writer,
+				body =>
+				{
+					foreach (var url in urls)
+					{
+						var urlPath = $"sectionPath + \":{url.PropertyName}\"";
+						EmitOptionPropertyBinding(
+							body,
+							url.PropertyName,
+							urlPath,
+							"Url",
+							OptionBindingKind.String,
+							"string",
+							false,
+							url.PropertyName
+						);
+						EmitOptionPropertyBinding(
+							body,
+							url.PropertyName,
+							urlPath,
+							"DisplayText",
+							OptionBindingKind.String,
+							"string",
+							false,
+							url.PropertyName
+						);
+						EmitOptionPropertyBinding(
+							body,
+							url.PropertyName,
+							urlPath,
+							"Endpoint",
+							OptionBindingKind.String,
+							"string",
+							false,
+							url.PropertyName
+						);
+						EmitOptionPropertyBinding(
+							body,
+							url.PropertyName,
+							urlPath,
+							"DisplayLocation",
+							OptionBindingKind.Enum,
+							"global::Aspire.Hosting.ApplicationModel.UrlDisplayLocation",
+							false,
+							url.PropertyName
+						);
+						EmitOptionPropertyBinding(
+							body,
+							url.PropertyName,
+							urlPath,
+							"IsEnabled",
+							OptionBindingKind.Boolean,
+							"bool",
+							false,
+							url.PropertyName
+						);
+					}
+				},
+				suppressReflectionFallback: false
+			);
 		}
 	}
 
