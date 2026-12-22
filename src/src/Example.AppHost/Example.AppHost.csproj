@@ -47,6 +47,11 @@
 		/>
 	</ItemGroup>
 	<ItemGroup>
+		<!--
+			Central package management is off here, so the root security pin for YamlDotNet does not
+			apply; reference it directly to override the vulnerable 18.1.0 Aspire 17 pulls in.
+		-->
+		<PackageReference Include="YamlDotNet" Version="$(YamlDotNetVersion)" />
 		<PackageReference Include="Aspire.Hosting.AppHost" Version="$(AspireVersion)" />
 		<PackageReference Include="Aspire.Hosting.Dotnet" Version="$(AspireVersion)" />
 		<PackageReference Include="Aspire.Hosting.Azure.KeyVault" Version="$(AspireVersion)" />

@@ -18,6 +18,12 @@
 		<!-- The compiler toolset used to build this repository; it must not raise the analyzer contract. -->
 		<RoslynToolsetVersion>5.13.0</RoslynToolsetVersion>
 		<TUnitVersion>1.95.8</TUnitVersion>
+		<!--
+			Aspire 17.0.2 pulls YamlDotNet 18.1.0 transitively, which GHSA-r5w3-c3gf-w53h marks as a
+			high-severity vulnerability. 18.1.2 is the first patched release; remove this pin when
+			Aspire resolves a fixed version on its own.
+		-->
+		<YamlDotNetVersion>18.1.2</YamlDotNetVersion>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(TargetFramework)' == 'net11.0'">
@@ -77,6 +83,8 @@
 	<ItemGroup Label="Security pins">
 		<!-- Overrides the vulnerable 10.0.15 pulled transitively by Aspire; clear when Aspire ships a patched dependency. -->
 		<PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
+		<!-- Overrides the vulnerable 18.1.0 pulled transitively by Aspire 17 (GHSA-r5w3-c3gf-w53h). -->
+		<PackageVersion Include="YamlDotNet" Version="$(YamlDotNetVersion)" />
 	</ItemGroup>
 
 	<ItemGroup Label="Build tooling">

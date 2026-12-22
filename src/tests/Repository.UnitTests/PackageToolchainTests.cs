@@ -138,6 +138,62 @@ public sealed class PackageToolchainTests
 			);
 	}
 
+	[Test]
+	public async Task YamlDotNetPin_GivenRepository_OverridesTheVulnerableTransitiveVersion(
+		CancellationToken cancellationToken
+	)
+	{
+		// Arrange
+		cancellationToken.ThrowIfCancellationRequested();
+		var packages = XDocument.Load(Path.Combine(RepositoryPaths.Root, "Directory.Packages.props"));
+		var properties = packages
+			.Descendants()
+			.Where(element => element.Parent?.Name.LocalName == "PropertyGroup")
+			.GroupBy(element => element.Name.LocalName, StringComparer.Ordinal)
+			.ToDictionary(group => group.Key, group => group.Last().Value.Trim(), StringComparer.Ordinal);
+		var exampleProjects = new[]
+		{
+			"src/src/Example.AppHost/Example.AppHost.csproj",
+			"src/src/Example.ManualAppHost/Example.ManualAppHost.csproj",
+		};
+
+		// Act
+		var pin = packages
+			.Descendants()
+			.Where(element => element.Name.LocalName == "PackageVersion")
+			.FirstOrDefault(element => element.Attribute("Include")?.Value == "YamlDotNet");
+		var pinnedVersion = Resolve(pin?.Attribute("Version")?.Value, properties);
+		var missingDirectReferences = exampleProjects
+			.Where(relative =>
+				!XDocument
+					.Load(Path.Combine(RepositoryPaths.Root, relative.Replace('/', Path.DirectorySeparatorChar)))
+					.Descendants()
+					.Where(element => element.Name.LocalName == "PackageReference")
+					.Any(element => element.Attribute("Include")?.Value == "YamlDotNet")
+			)
+			.ToArray();
+
+		// Assert
+		await Assert
+			.That(
+				pinnedVersion is not null
+					&& Version.TryParse(pinnedVersion, out var parsed)
+					&& parsed >= new Version(18, 1, 2)
+			)
+			.IsTrue()
+			.Because(
+				"Aspire 17 pulls YamlDotNet 18.1.0 transitively and GHSA-r5w3-c3gf-w53h flags it as high "
+					+ "severity; the central security pin must resolve at least 18.1.2 or restore fails with NU1903."
+			);
+		await Assert
+			.That(missingDirectReferences)
+			.IsEmpty()
+			.Because(
+				"the example AppHosts disable central package management, so the central pin does not reach "
+					+ "them; each must reference YamlDotNet directly to override Aspire's vulnerable transitive version."
+			);
+	}
+
 	static string? Resolve(string? value, Dictionary<string, string> properties)
 	{
 		if (value is null || value.Length < 3 || !value.StartsWith("$(", StringComparison.Ordinal) || value[^1] != ')')

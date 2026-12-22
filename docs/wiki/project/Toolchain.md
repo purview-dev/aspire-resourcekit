@@ -73,7 +73,10 @@ feature off again.
 `10.0.16` / `10.11.1`, and `net11.0` uses `11.0.1` / `11.1.0`, matching the packages each framework
 supplies and what Aspire 17 resolves for that leg. This prevents framework/package assembly conflicts
 in net10 consumers while keeping the net11 leg on its current packages. `Microsoft.Bcl.Cryptography`
-is pinned to `11.0.1` to clear the vulnerable 10.0.15 transitive package Aspire pulls.
+is pinned to `11.0.1` to clear the vulnerable 10.0.15 transitive package Aspire pulls. `YamlDotNet`
+is pinned to `18.1.2` to clear the vulnerable 18.1.0 Aspire 17 pulls transitively
+(GHSA-r5w3-c3gf-w53h); the two example AppHosts disable central package management, so they reference
+it directly at the same version.
 
 `PackageToolchainTests` fails the build if a `Microsoft.Extensions.*` version drifts out of the floor
 band, or if `net8.0`/`net9.0` is reintroduced anywhere in the repository's target-framework
