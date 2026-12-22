@@ -3,15 +3,15 @@ using Purview.Aspire.ResourceKit.SourceGeneration.Helpers;
 namespace Purview.Aspire.ResourceKit.SourceGeneration;
 
 /// <summary>
-/// Verifies that <c>ResourceDefinition&lt;TResource&gt;</c> accepts Aspire project reference types
-/// (types implementing <c>IProjectMetadata</c>, such as the generated <c>Projects.*</c> types), maps them
-/// to <c>ProjectResource</c> for the generated base class, and reports SG0018/SG0019 when the declared
-/// project is inconsistent with the build/configure wiring.
+/// Verifies that <c>ResourceDefinition&lt;TResource&gt;</c> accepts Aspire 17 Project V2
+/// <c>DotnetProjectResource</c> declarations and reports SG0018/SG0019 when the declared project is
+/// inconsistent with the build/configure wiring. Legacy <c>Projects.*</c> metadata types are not
+/// mapped; Aspire 13 support has been removed.
 /// </summary>
 public class ProjectResourceDefinitionTests : ResourceKitSourceGeneratorTestBase<HostKitGenerator>
 {
 	[Test]
-	public async Task Generate_GivenProjectReferenceTypeAndMatchingAddProject_GeneratesProjectResourceBase(
+	public async Task Generate_GivenLegacyProjectMetadataType_ReportsNoAspireResourceFound(
 		CancellationToken cancellationToken
 	)
 	{
@@ -32,61 +32,7 @@ public class ProjectResourceDefinitionTests : ResourceKitSourceGeneratorTestBase
 				partial class TestingHostKit;
 
 				[ResourceDefinition<Projects.Example_Service>]
-				sealed partial class ApiKit
-				{
-					protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder) =>
-						builder.AddProject<Projects.Example_Service>(Name);
-				}
-			}
-			""";
-
-		// Act
-		using var result = await GenerateAsync(source, cancellationToken);
-
-		// Assert
-		await Assert.That(result).HasNoErrorDiagnostics();
-
-		var generated = result.GetSource();
-		await Assert
-			.That(generated)
-			.Contains(
-				$"{TypeLibrary.Purview.Aspire.ResourceKit.ResourceKitBase}<{TypeLibrary.Aspire.Hosting.ApplicationModel.ProjectResource}>"
-			);
-	}
-
-	[Test]
-	public async Task Generate_GivenProjectReferenceTypeWithDifferentAddProject_ReportsProjectDefinitionMismatch(
-		CancellationToken cancellationToken
-	)
-	{
-		// Arrange
-		const string source = """
-			namespace Projects
-			{
-				public class Example_Service : global::Aspire.Hosting.IProjectMetadata
-				{
-					public string ProjectPath => "";
-					public bool SuppressBuild => true;
-				}
-
-				public class Other_Service : global::Aspire.Hosting.IProjectMetadata
-				{
-					public string ProjectPath => "";
-					public bool SuppressBuild => true;
-				}
-			}
-
-			namespace Testing
-			{
-				[HostKit]
-				partial class TestingHostKit;
-
-				[ResourceDefinition<Projects.Example_Service>]
-				sealed partial class ApiKit
-				{
-					protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder) =>
-						builder.AddProject<Projects.Other_Service>(Name);
-				}
+				sealed partial class ApiKit;
 			}
 			""";
 
@@ -98,48 +44,7 @@ public class ProjectResourceDefinitionTests : ResourceKitSourceGeneratorTestBase
 		);
 
 		// Assert
-		await Assert.That(result).HasDiagnostic(DiagnosticLibrary.ProjectDefinitionMismatch);
-	}
-
-	[Test]
-	public async Task Generate_GivenProjectReferenceTypeWithExplicitNonProjectResourceBase_ReportsProjectResourceKitBaseMismatch(
-		CancellationToken cancellationToken
-	)
-	{
-		// Arrange
-		const string source = """
-			namespace Projects
-			{
-				public class Example_Service : global::Aspire.Hosting.IProjectMetadata
-				{
-					public string ProjectPath => "";
-					public bool SuppressBuild => true;
-				}
-			}
-
-			namespace Testing
-			{
-				[HostKit]
-				partial class TestingHostKit;
-
-				[ResourceDefinition<Projects.Example_Service>]
-				sealed partial class ApiKit : ResourceKitBase<DefaultAspireResource>
-				{
-					protected override IResourceBuilder<DefaultAspireResource> BuildResource(IDistributedApplicationBuilder builder) =>
-						throw new global::System.NotImplementedException();
-				}
-			}
-			""";
-
-		// Act
-		using var result = await GenerateAsync(
-			source,
-			ResourceKitSourceGeneratorTestOptions.NoValidation,
-			cancellationToken
-		);
-
-		// Assert
-		await Assert.That(result).HasDiagnostic(DiagnosticLibrary.ProjectResourceKitBaseMismatch);
+		await Assert.That(result).HasDiagnostic(DiagnosticLibrary.NoAspireResourceFound);
 	}
 
 	[Test]
@@ -170,87 +75,6 @@ public class ProjectResourceDefinitionTests : ResourceKitSourceGeneratorTestBase
 
 		// Assert
 		await Assert.That(result).HasDiagnostic(DiagnosticLibrary.NoAspireResourceFound);
-	}
-
-	[Test]
-	public async Task Generate_GivenConcreteProjectResourceType_RemainsSupported(CancellationToken cancellationToken)
-	{
-		// Arrange
-		const string source = """
-			namespace Projects
-			{
-				public class Example_Service : global::Aspire.Hosting.IProjectMetadata
-				{
-					public string ProjectPath => "";
-					public bool SuppressBuild => true;
-				}
-			}
-
-			namespace Testing
-			{
-				[HostKit]
-				partial class TestingHostKit;
-
-				[ResourceDefinition<ProjectResource>]
-				sealed partial class ApiKit
-				{
-					protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder) =>
-						builder.AddProject<Projects.Example_Service>(Name);
-				}
-			}
-			""";
-
-		// Act
-		using var result = await GenerateAsync(source, cancellationToken);
-
-		// Assert
-		await Assert.That(result).HasNoErrorDiagnostics();
-	}
-
-	[Test]
-	public async Task Generate_GivenProjectResourceKitWithoutAddProject_StillGeneratesKit(
-		CancellationToken cancellationToken
-	)
-	{
-		// Arrange
-		const string source = """
-			namespace Projects
-			{
-				public class Example_Service : global::Aspire.Hosting.IProjectMetadata
-				{
-					public string ProjectPath => "";
-					public bool SuppressBuild => true;
-				}
-			}
-
-			namespace Testing
-			{
-				[HostKit]
-				partial class TestingHostKit;
-
-				[ResourceDefinition<Projects.Example_Service>]
-				sealed partial class ApiKit
-				{
-					protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder) =>
-						throw new global::System.NotImplementedException();
-				}
-			}
-			""";
-
-		// Act
-		using var result = await GenerateAsync(source, cancellationToken);
-
-		// Assert — SG0018 is an execution-only warning, so it is reported but generation still proceeds.
-		await Assert.That(result).HasDiagnostic(DiagnosticLibrary.ProjectDefinitionMismatch);
-		await Assert.That(result).HasNoErrorDiagnostics();
-
-		var generated = result.GetSource();
-		await Assert
-			.That(generated)
-			.Contains(
-				$"partial class ApiKit : {TypeLibrary.Purview.Aspire.ResourceKit.ResourceKitBase}<{TypeLibrary.Aspire.Hosting.ApplicationModel.ProjectResource}>"
-			);
-		await Assert.That(generated).Contains("AddAspireResourceKit");
 	}
 
 	/// <summary>
@@ -380,44 +204,6 @@ public class ProjectResourceDefinitionTests : ResourceKitSourceGeneratorTestBase
 
 		// Assert
 		await Assert.That(result).HasDiagnostic(DiagnosticLibrary.ProjectResourceKitBaseMismatch);
-	}
-
-	[Test]
-	public async Task Generate_GivenProjectPathOnLegacyProjectType_ReportsProjectPathRequiresDotnetProjectResource(
-		CancellationToken cancellationToken
-	)
-	{
-		// Arrange
-		const string source = """
-			namespace Projects
-			{
-				public class Example_Service : global::Aspire.Hosting.IProjectMetadata
-				{
-					public string ProjectPath => "";
-					public bool SuppressBuild => true;
-				}
-			}
-
-			namespace Testing
-			{
-				[HostKit]
-				partial class TestingHostKit;
-
-				[ResourceDefinition<Projects.Example_Service>(ProjectPath = "../Api/Api.csproj")]
-				sealed partial class ApiKit
-				{
-					protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder) =>
-						builder.AddProject<Projects.Example_Service>(Name);
-				}
-			}
-			""";
-
-		// Act
-		using var result = await GenerateAsync(source, cancellationToken);
-
-		// Assert
-		await Assert.That(result).HasDiagnostic(DiagnosticLibrary.ProjectPathRequiresDotnetProjectResource);
-		await Assert.That(result).HasNoErrorDiagnostics();
 	}
 
 	[Test]

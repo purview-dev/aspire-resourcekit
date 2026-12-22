@@ -57,6 +57,25 @@ constructed (so `HostKit.KeyVault` is non-null), but `IsEnabled` is `false` and 
 access throws `InvalidOperationException` — always check `IsEnabled` first, exactly as for a kit
 disabled through options.
 
+### Overriding mode for tests
+
+Generated host options expose a nullable `ModeOverride` option. When non-null it replaces the mode
+used to evaluate the host, every resource kit (including children) and every group in the host, so a
+test can exercise a local-development-only or publish-only kit without changing every kit's options:
+
+```csharp
+protected override string[] Args =>
+[
+    .. base.Args,
+    .. OptionsHelper.Assign<ShopHostKit.ShopHostKitOptions>(
+        o => o.ModeOverride = ResourceKitMode.Run
+    ).Build(),
+];
+```
+
+It only replaces the mode gate; `IsEnabled = false`, disabled ancestors and `IsResourceEnabled` still
+apply. Manual host kits can override `protected override ResourceKitMode? ModeOverride => ...`.
+
 Manual (non-generated) kits express the same behaviour by overriding the `Mode` property:
 
 ```csharp

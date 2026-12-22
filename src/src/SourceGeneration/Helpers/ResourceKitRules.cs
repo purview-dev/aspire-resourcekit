@@ -60,7 +60,8 @@ static class ResourceKitRules
 		DiagnosticLibrary.ResourceKitParentUnavailable.Id,
 		DiagnosticLibrary.DuplicateResourceKitChildPropertyName.Id,
 		DiagnosticLibrary.ResourceGroupMustBeTopLevel.Id,
-		DiagnosticLibrary.ResourceGroupAccessibilityMismatch.Id
+		DiagnosticLibrary.ResourceGroupAccessibilityMismatch.Id,
+		DiagnosticLibrary.RunScriptRequiresJavaScriptAppResource.Id
 	);
 
 	/// <summary>
@@ -97,7 +98,8 @@ static class ResourceKitRules
 		DiagnosticLibrary.ProjectPathAndResourcePathConflict.Id,
 		DiagnosticLibrary.ResourcePathRequiresPathResource.Id,
 		DiagnosticLibrary.MultiplePrimaryGroups.Id,
-		DiagnosticLibrary.RelativeUrlWithoutEndpoints.Id
+		DiagnosticLibrary.RelativeUrlWithoutEndpoints.Id,
+		DiagnosticLibrary.RunScriptRequiresJavaScriptAppResource.Id
 	);
 
 	public static bool IsAnalyzerOwned(DiagnosticDescriptor descriptor) => AnalyzerOwnedRuleIds.Contains(descriptor.Id);
@@ -129,7 +131,8 @@ static class ResourceKitRules
 		TypeIdentity ExtensionsType,
 		string MethodName,
 		string PathPropertyName,
-		string? Path
+		string? Path,
+		string? Script = null
 	)
 	{
 		public bool HasPath => Path is not null;
@@ -143,8 +146,7 @@ static class ResourceKitRules
 	/// <c>AddDotnetProject(name, path)</c>, <c>AddViteApp(name, appDirectory)</c> and
 	/// <c>AddNextJsApp(name, appDirectory)</c> qualify. <c>AddNodeApp</c>, <c>AddBunApp</c> and
 	/// <c>AddDenoApp</c> also need a script path, so those keep a hand-written override, as does a kit
-	/// declared against the <c>JavaScriptAppResource</c> base type. The legacy <c>Projects.*</c> form has no
-	/// path at all.
+	/// declared against the <c>JavaScriptAppResource</c> base type.
 	/// </remarks>
 	public static DefaultBuildResource? GetDefaultBuildResource(
 		INamedTypeSymbol symbol,
@@ -154,8 +156,8 @@ static class ResourceKitRules
 		if (matchedAttribute.Attribute is null)
 			return null;
 
-		var (_, isValid, declaredProject) = ResolveResourceType(matchedAttribute, symbol);
-		if (!isValid || declaredProject is not null)
+		var (_, isValid) = ResolveResourceType(matchedAttribute, symbol);
+		if (!isValid)
 			return null;
 
 		var resourceType = ResolveResourceTypeSymbol(matchedAttribute, symbol);
@@ -164,6 +166,7 @@ static class ResourceKitRules
 
 		var projectPath = NormalizeDeclaredPath(matchedAttribute.Instance.ProjectPath);
 		var resourcePath = NormalizeDeclaredPath(matchedAttribute.Instance.ResourcePath);
+		var runScript = NormalizeDeclaredPath(matchedAttribute.Instance.RunScript);
 		TypeIdentity identity = new(resourceType);
 
 		// ResourcePath wins over ProjectPath (SG0042 reports a conflict), matching SG0018.
@@ -181,7 +184,8 @@ static class ResourceKitRules
 				TypeLibrary.Aspire.Hosting.JavaScriptHostingExtensions,
 				"AddViteApp",
 				"ResourcePath",
-				resourcePath
+				resourcePath,
+				runScript
 			);
 
 		if (identity == TypeLibrary.Aspire.Hosting.JavaScript.NextJsAppResource)
@@ -189,8 +193,33 @@ static class ResourceKitRules
 				TypeLibrary.Aspire.Hosting.JavaScriptHostingExtensions,
 				"AddNextJsApp",
 				"ResourcePath",
-				resourcePath
+				resourcePath,
+				runScript
 			);
+
+		if (
+			identity == TypeLibrary.Aspire.Hosting.JavaScript.NodeAppResource
+			|| identity == TypeLibrary.Aspire.Hosting.JavaScript.BunAppResource
+			|| identity == TypeLibrary.Aspire.Hosting.JavaScript.DenoAppResource
+		)
+		{
+			var methodName =
+				identity == TypeLibrary.Aspire.Hosting.JavaScript.NodeAppResource ? "AddNodeApp"
+				: identity == TypeLibrary.Aspire.Hosting.JavaScript.BunAppResource ? "AddBunApp"
+				: "AddDenoApp";
+
+			// These methods need a script path, so a generated BuildResource is possible only when the
+			// attribute declares RunScript; otherwise the hand-written override stays the default.
+			return runScript is null
+				? null
+				: new(
+					TypeLibrary.Aspire.Hosting.JavaScriptHostingExtensions,
+					methodName,
+					"ResourcePath",
+					resourcePath,
+					runScript
+				);
+		}
 
 		return null;
 	}
@@ -255,6 +284,73 @@ static class ResourceKitRules
 	}
 
 	static string? NormalizeDeclaredPath(string? path) => string.IsNullOrWhiteSpace(path) ? null : path;
+
+	public static EquatableArray<OptionPropertyModel> GetCustomOptionProperties(
+		INamedTypeSymbol kitSymbol,
+		string optionsTypeName
+	)
+	{
+		List<OptionPropertyModel> properties = [];
+		foreach (var optionsType in kitSymbol.GetTypeMembers(optionsTypeName))
+		{
+			foreach (var property in optionsType.GetMembers().OfType<IPropertySymbol>())
+			{
+				if (
+					property.IsStatic
+					|| property.IsIndexer
+					|| property.DeclaredAccessibility != Accessibility.Public
+					|| property.SetMethod is null
+				)
+					continue;
+
+				properties.Add(ToOptionPropertyModel(property));
+			}
+		}
+
+		return EquatableArray<OptionPropertyModel>.Create([
+			.. properties
+				.GroupBy(static property => property.Name, StringComparer.Ordinal)
+				.Select(static group => group.First())
+				.OrderBy(static property => property.Name, StringComparer.Ordinal),
+		]);
+	}
+
+	static OptionPropertyModel ToOptionPropertyModel(IPropertySymbol property)
+	{
+		var type = property.Type;
+		var nullableValueType = false;
+		if (
+			type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
+			&& nullable.TypeArguments.Length == 1
+		)
+		{
+			nullableValueType = true;
+			type = nullable.TypeArguments[0];
+		}
+
+		var typeName = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+		var kind = type.SpecialType switch
+		{
+			SpecialType.System_String => OptionBindingKind.String,
+			SpecialType.System_Boolean => OptionBindingKind.Boolean,
+			SpecialType.System_Int32 => OptionBindingKind.Int32,
+			SpecialType.System_Int64 => OptionBindingKind.Int64,
+			SpecialType.System_Double => OptionBindingKind.Double,
+			SpecialType.System_Decimal => OptionBindingKind.Decimal,
+			_ when type.TypeKind == TypeKind.Enum => OptionBindingKind.Enum,
+			_ => type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) switch
+			{
+				"global::System.Guid" => OptionBindingKind.Guid,
+				"global::System.DateTime" => OptionBindingKind.DateTime,
+				"global::System.DateTimeOffset" => OptionBindingKind.DateTimeOffset,
+				"global::System.TimeSpan" => OptionBindingKind.TimeSpan,
+				"global::System.Uri" => OptionBindingKind.Uri,
+				_ => OptionBindingKind.Unknown,
+			},
+		};
+
+		return new(property.Name, kind, typeName, nullableValueType);
+	}
 
 	public static ImmutableArray<RuleEvaluation> EvaluateHostKit(
 		INamedTypeSymbol symbol,
@@ -346,10 +442,7 @@ static class ResourceKitRules
 		var isGenericResourceDefinition = matchedAttribute.Attribute.AttributeClass!.IsGenericType;
 		var propertyName = matchedAttribute.Instance.PropertyName
 			?? symbol.Name.TrimSuffix(TypeLibraryGenerator.TrimSuffixes)!;
-		var (resolvedResourceType, isValidResourceType, declaredProject) = ResolveResourceType(
-			matchedAttribute,
-			symbol
-		);
+		var (resolvedResourceType, isValidResourceType) = ResolveResourceType(matchedAttribute, symbol);
 		var declaredProjectPath = matchedAttribute.Instance.ProjectPath;
 		var declaredResourcePath = matchedAttribute.Instance.ResourcePath;
 
@@ -423,7 +516,6 @@ static class ResourceKitRules
 		EvaluatePathDeclaration(
 			symbol,
 			matchedAttribute,
-			declaredProject,
 			declaredProjectPath,
 			declaredResourcePath,
 			resolvedResourceType,
@@ -447,16 +539,14 @@ static class ResourceKitRules
 	}
 
 	/// <summary>
-	/// Evaluates the path declaration for a resource kit: the legacy <c>Projects.*</c> form
-	/// (<c>AddProject&lt;T&gt;</c>), Aspire 17 Project V2 (<c>DotnetProjectResource</c> +
-	/// <c>AddDotnetProject</c>), and JavaScript app resources added by path
-	/// (<c>AddViteApp</c>, <c>AddNextJsApp</c>, <c>AddNodeApp</c>, <c>AddBunApp</c>, <c>AddDenoApp</c>,
-	/// <c>AddJavaScriptApp</c>).
+	/// Evaluates the path declaration for a resource kit: Aspire 17 Project V2
+	/// (<c>DotnetProjectResource</c> + <c>AddDotnetProject</c>), and JavaScript app resources added by
+	/// path (<c>AddViteApp</c>, <c>AddNextJsApp</c>, <c>AddNodeApp</c>, <c>AddBunApp</c>,
+	/// <c>AddDenoApp</c>, <c>AddJavaScriptApp</c>).
 	/// </summary>
 	static void EvaluatePathDeclaration(
 		INamedTypeSymbol symbol,
 		(ResourceDefinitionAttributeData Instance, AttributeData Attribute) matchedAttribute,
-		INamedTypeSymbol? declaredProject,
 		string? declaredProjectPath,
 		string? declaredResourcePath,
 		TypeIdentity resolvedResourceType,
@@ -481,57 +571,24 @@ static class ResourceKitRules
 			);
 		}
 
-		if (declaredProject is not null)
-		{
-			// The legacy Projects.* form has no path. Whichever path argument was supplied is ignored, so
-			// report the contradiction rather than let the author believe it is validated.
-			if (hasResourcePath)
-				ReportResourcePathRequiresPathResource(
-					symbol,
-					matchedAttribute.Attribute,
-					TypeLibrary.Aspire.Hosting.ApplicationModel.ProjectResource,
-					diagnostics,
-					cancellationToken
-				);
-			else if (hasProjectPath)
-				ReportProjectPathRequiresDotnetProjectResource(
-					symbol,
-					matchedAttribute.Attribute,
-					TypeLibrary.Aspire.Hosting.ApplicationModel.ProjectResource,
-					diagnostics,
-					cancellationToken
-				);
-
-			var (addsDeclaredProject, addProjectLocation) = BuildResourceAddsProject(
-				symbol,
-				declaredProject,
-				compilation,
-				cancellationToken
-			);
-			if (!addsDeclaredProject)
-			{
-				diagnostics.Add(
-					new(
-						DiagnosticLibrary.ProjectDefinitionMismatch,
-						IsBlocking: false,
-						addProjectLocation ?? GetLocation(symbol),
-						[symbol.Name, declaredProject.Name, "AddProject<T>()"]
-					)
-				);
-			}
-
-			EvaluateProjectKitBase(
-				symbol,
-				hasExplicitBaseType,
-				TypeLibrary.Aspire.Hosting.ApplicationModel.ProjectResource,
-				diagnostics
-			);
-			return;
-		}
-
 		// A kit with no override gets a generated BuildResource that adds the declared path, so there is
 		// nothing hand-written to compare.
 		var buildResourceIsGenerated = GetGeneratedBuildResource(symbol, matchedAttribute) is not null;
+
+		if (
+			!string.IsNullOrWhiteSpace(matchedAttribute.Instance.RunScript)
+			&& !IsJavaScriptAppResource(matchedAttribute, symbol)
+		)
+		{
+			diagnostics.Add(
+				new(
+					DiagnosticLibrary.RunScriptRequiresJavaScriptAppResource,
+					IsBlocking: false,
+					GetLocation(matchedAttribute.Attribute, cancellationToken) ?? GetLocation(symbol),
+					[symbol.Name, resolvedResourceType.MetadataFullName]
+				)
+			);
+		}
 
 		var isDotnetProjectResource = resolvedResourceType == TypeLibrary.Aspire.Hosting.Dotnet.DotnetProjectResource;
 		if (isDotnetProjectResource)
@@ -1405,14 +1462,9 @@ static class ResourceKitRules
 	)
 	{
 		var resourceType = ResolveResourceTypeSymbol(matchedAttribute, kitSymbol);
-		if (resourceType is null)
-			return null;
-
-		if (TypeHelpers.Implements(resourceType, TypeLibrary.Aspire.Hosting.IProjectMetadata))
-			return true;
-
-		// The resource type is not a project, so it must be a resource with endpoints to be valid.
-		return TypeHelpers.Implements(resourceType, TypeLibrary.Aspire.Hosting.ApplicationModel.IResourceWithEndpoints);
+		return resourceType is null
+			? null
+			: TypeHelpers.Implements(resourceType, TypeLibrary.Aspire.Hosting.ApplicationModel.IResourceWithEndpoints);
 	}
 
 	static string? DisplayName(
@@ -1601,14 +1653,9 @@ static class ResourceKitRules
 
 	/// <summary>
 	/// Resolves the resource type for a resource kit. A generic type argument that implements
-	/// <c>IResource</c> is used as-is; one that implements <c>IProjectMetadata</c> (the type accepted by
-	/// <c>AddProject&lt;TProject&gt;</c>) maps to <c>ProjectResource</c>. Anything else is invalid.
+	/// <c>IResource</c> is used as-is; anything else is invalid.
 	/// </summary>
-	public static (
-		TypeIdentity AspireResourceType,
-		bool IsValid,
-		INamedTypeSymbol? DeclaredProject
-	) ResolveResourceType(
+	public static (TypeIdentity AspireResourceType, bool IsValid) ResolveResourceType(
 		(ResourceDefinitionAttributeData Instance, AttributeData Attribute) matchedAttribute,
 		INamedTypeSymbol kitSymbol
 	)
@@ -1623,71 +1670,19 @@ static class ResourceKitRules
 		)
 		{
 			if (TypeHelpers.Implements(typeArgument, TypeLibrary.Aspire.Hosting.ApplicationModel.IResource))
-				return (aspireResourceType, true, null);
+				return (aspireResourceType, true);
 
-			if (TypeHelpers.Implements(typeArgument, TypeLibrary.Aspire.Hosting.IProjectMetadata))
-				return (TypeLibrary.Aspire.Hosting.ApplicationModel.ProjectResource, true, typeArgument);
-
-			return (aspireResourceType, false, null);
+			return (aspireResourceType, false);
 		}
 
 		if (aspireResourceType == TypeIdentity.Empty)
 			aspireResourceType = ResolveAspireResourceTypeFromBaseClass(kitSymbol, aspireResourceType);
 
-		return (aspireResourceType, aspireResourceType != TypeIdentity.Empty, null);
+		return (aspireResourceType, aspireResourceType != TypeIdentity.Empty);
 	}
 
 	/// <summary>
-	/// Determines whether <c>BuildResource</c> adds the declared project via <c>AddProject&lt;TProject&gt;</c>,
-	/// reporting the first <c>AddProject</c> invocation found so the diagnostic can point at it.
-	/// </summary>
-	static (bool AddsDeclaredProject, Location? AddProjectLocation) BuildResourceAddsProject(
-		INamedTypeSymbol type,
-		INamedTypeSymbol declaredProject,
-		Compilation compilation,
-		CancellationToken cancellationToken
-	)
-	{
-		Location? addProjectLocation = null;
-		foreach (var method in type.GetMembers("BuildResource").OfType<IMethodSymbol>())
-		{
-			foreach (var reference in method.DeclaringSyntaxReferences)
-			{
-				var syntax = reference.GetSyntax(cancellationToken);
-				var model = compilation.GetSemanticModel(syntax.SyntaxTree);
-				foreach (var invocation in syntax.DescendantNodes().OfType<InvocationExpressionSyntax>())
-				{
-					if (
-						invocation.Expression
-						is not MemberAccessExpressionSyntax
-						{
-							Name: GenericNameSyntax
-							{
-								Identifier.ValueText: "AddProject",
-								TypeArgumentList.Arguments.Count: 1,
-							} genericName
-						}
-					)
-						continue;
-
-					addProjectLocation ??= invocation.GetLocation();
-					if (
-						model.GetTypeInfo(genericName.TypeArgumentList.Arguments[0], cancellationToken).Type
-							is INamedTypeSymbol projectType
-						&& SymbolEqualityComparer.Default.Equals(projectType, declaredProject)
-					)
-						return (true, null);
-				}
-			}
-		}
-
-		return (false, addProjectLocation);
-	}
-
-	/// <summary>
-	/// Verifies the explicit base of a project resource kit resolves to the resource type the declaration
-	/// implies: <c>ProjectResource</c> for the legacy <c>Projects.*</c> form, <c>DotnetProjectResource</c>
-	/// for Aspire 17 Project V2.
+	/// Verifies the explicit base of a project resource kit resolves to <c>DotnetProjectResource</c>.
 	/// </summary>
 	static void EvaluateProjectKitBase(
 		INamedTypeSymbol symbol,

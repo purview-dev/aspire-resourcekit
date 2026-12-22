@@ -5,13 +5,13 @@ namespace Purview.Aspire.ResourceKit.Repository;
 /// <summary>
 /// Holds the repository to the two package-floor rules that are easy to break silently: no
 /// out-of-support target framework may be reintroduced, and a <c>Microsoft.Extensions.*</c> package
-/// must stay on the servicing band of the lowest supported framework.
+/// must stay on the servicing band required by the lowest supported Aspire line.
 /// </summary>
 /// <remarks>
 /// A higher-band <c>Microsoft.Extensions.*</c> reference is not a compile error in this repository -
 /// it compiles because the .NET 11 SDK and runtime are installed - but it raises the dependency floor
-/// a .NET 10 consumer inherits from the published package. The failure belongs here, not in a
-/// consumer's restore.
+/// a consumer inherits from the published package. The failure belongs here, not in a consumer's
+/// restore.
 /// </remarks>
 public sealed class PackageToolchainTests
 {
@@ -131,11 +131,10 @@ public sealed class PackageToolchainTests
 			.That(offenders)
 			.IsEmpty()
 			.Because(
-				$"The .NET 10 floor must not inherit a Microsoft.Extensions.* reference from the .NET 11 "
-					+ $"band, even though the package also ships a net11.0 asset. Every such package must "
-					+ $"resolve to {floorMajor}.x (the lowest common servicing band); otherwise a .NET 10 "
-					+ "consumer is forced to download and use packages built for a framework it does not "
-					+ "target. See docs/wiki/project/Toolchain.md."
+				$"The package must not inherit a higher Microsoft.Extensions.* band than the lowest "
+					+ $"supported Aspire line requires. Every such package must resolve to {floorMajor}.x "
+					+ "(the lowest compatible servicing band); otherwise every consumer is forced onto "
+					+ "packages it does not need. See docs/wiki/project/Toolchain.md."
 			);
 	}
 

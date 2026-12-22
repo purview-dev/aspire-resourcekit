@@ -69,7 +69,7 @@ strongly typed assignments:
 ```csharp
 using TUnit.Aspire;
 
-public sealed class CustomOptionsExampleAppHostFixture : AspireFixture<Projects.Example_Pre17_AppHost>
+public sealed class CustomOptionsExampleAppHostFixture : AspireFixture<Projects.Example_AppHost>
 {
 	public const string AzureStorageName = "custom-options-azure-storage-example";
 
@@ -137,11 +137,36 @@ resource creation through `Parent.ResourceBuilder`, plus inherited enablement an
 starting the AppHost or provisioning infrastructure. The example AppHost tests inspect the generated
 hierarchy model and its nested configuration paths.
 
-See [OptionsHelper](../reference/OptionsHelper.md) for `Assign`, `AsEnvironmentVariables`, and the `SG0020`
-single-property-path rule.
+See [OptionsHelper](../reference/OptionsHelper.md) for `Assign`, `Arguments`, `AsEnvironmentVariables`,
+and the `SG0020` single-property-path rule.
 
-If you already have a populated options object, use `OptionsHelper.Environment(...)` to flatten it into
-configuration-style environment variables and selectively override or ignore members before emission.
+If you already have a populated options object, hold it on the fixture and flatten it with
+`OptionsHelper.Arguments(...)` instead of duplicating every property:
+
+```csharp
+public sealed class ShopAppHostFixture : AspireFixture<Projects.AppHost>
+{
+    public ShopHostKit.ShopHostKitOptions Options { get; } = new();
+
+    protected override string[] Args =>
+    [
+        .. base.Args,
+        .. OptionsHelper.Arguments(Options).Build(),
+    ];
+}
+```
+
+Tests then mutate `fixture.Options.Redis.IsEnabled = false` directly. To run a
+local-development-only kit in a non-development test host, set the host-level override:
+
+```csharp
+fixture.Options.ModeOverride = ResourceKitMode.Run;
+```
+
+`ModeOverride` replaces the mode used to evaluate the host, every kit and every group; it does not
+override `IsEnabled` or `IsResourceEnabled`. Use `OptionsHelper.Environment(...)` instead when a
+resource consumes configuration-style environment variables, or when you want `Override`/`Ignore`
+before emission.
 
 ## Unit-testing the manual pattern
 

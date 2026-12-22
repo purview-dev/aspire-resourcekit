@@ -97,7 +97,7 @@ partial class ShopHostKit
     }
 }
 
-[ResourceDefinition<ProjectResource>("api")]
+[ResourceDefinition<DotnetProjectResource>("api", ProjectPath = "../Api/Api.csproj")]
 sealed partial class APIKit
 {
     partial class APIKitOptions
@@ -159,6 +159,16 @@ Override it from configuration, host-wide or per resource:
 The host `Mode` gates every resource in the host kit; a resource `Mode` gates that resource only. Manual
 kits override the `Mode` property instead. `ResourceKitModeExtensions.IsEnabledFor(mode, builder)`
 evaluates a mode yourself if you need to.
+
+Host options also have a nullable `ModeOverride`. When non-null, it replaces the mode used to evaluate
+the host, every kit (including children) and every group — useful in tests to run a
+local-development-only or publish-only kit without overriding each `Mode`:
+
+```csharp
+_fixture.Options.ModeOverride = ResourceKitMode.Run; // or --ShopHostKit:ModeOverride=Run
+```
+
+It does not change `IsEnabled` or `IsResourceEnabled`; those gates still apply.
 
 ## `IsEnabled` versus `IsResourceEnabled`
 
@@ -274,6 +284,39 @@ like `Services__ServiceName`:
 ```csharp
 ResourceBuilder.WithEnvironment(OptionsHelper.Environment(Options).Build());
 ```
+
+### `Arguments` — flatten a populated object
+
+The command-line counterpart to `Environment`: flatten a populated options object into args, with
+`Override(...)` and `Ignore(...)`:
+
+```csharp
+var args = OptionsHelper
+    .Arguments(new ShopOptions { Api = new ApiOptions { Name = "api-test" } })
+    .Override(static o => o.Api.Name = "api-prod")
+    .Ignore(static o => o.Api.Enabled)
+    .Build();
+// --Shop:Api:Name=api-prod
+```
+
+Arguments are sorted by path; `null` values and computed get-only leaves are skipped. A test fixture
+can expose one options instance and avoid duplicating its properties:
+
+```csharp
+public sealed class ShopAppHostFixture : AspireFixture<Projects.AppHost>
+{
+    public ShopHostKit.ShopHostKitOptions Options { get; } = new();
+
+    protected override string[] Args =>
+    [
+        .. base.Args,
+        .. OptionsHelper.Arguments(Options).Build(),
+    ];
+}
+```
+
+`OptionsHelper` is reflection-based and its entry points carry `[RequiresUnreferencedCode]`; the
+generated extension uses generated reflection-free binding instead.
 
 ### `PathFor`
 

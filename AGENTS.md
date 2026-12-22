@@ -17,8 +17,9 @@ This is a .NET repository centered on Aspire and source generation.
 - **.NET 10 is the floor; .NET 11 is the newest leg**: `src/Versions.props` declares
   `DefaultTargetFramework` (`net10.0`) and `LatestTargetFramework` (`net11.0`).
   `Purview.BuildSdk` 2.x resolves the build from its `Current` set (`net10.0;net11.0`), and the package
-  ships `lib/net10.0` and `lib/net11.0`. The .NET 10 leg declares the lowest-compatible
-  `Microsoft.Extensions.*` floor; do not raise it to the 11.x band just because the net11.0 leg exists.
+  ships `lib/net10.0` and `lib/net11.0`. Each leg declares the `Microsoft.Extensions.*` servicing
+  band its framework supplies — 10.x for `net10.0`, 11.x for `net11.0` — so neither leg forces a
+  consumer onto packages from a newer framework band. Aspire 17's package graph follows the same split.
 - **.NET 11 opt-ins**: `MemorySafetyRules=2` (the C# 15 updated memory-safety rules) is a BuildSdk
   default for `net11.0` targets. Runtime Async is **not** a default in BuildSdk 2.0.1 — it became
   opt-in there (2.0.0 defaulted it on) — so the repository sets `PurviewRuntimeAsync=true` in
@@ -31,22 +32,17 @@ This is a .NET repository centered on Aspire and source generation.
 - Uses centrally-managed package versions (`Directory.Packages.props`).
 - Uses **TUnit** and **TUnit.Mocks** for testing.
 - Uses `Microsoft.Testing.Platform` via package-managed tooling.
-- **Two example families, two build contracts.**
-  - `Example.Pre17.AppHost` / `Example.Pre17.ManualAppHost` use `Aspire.AppHost.Sdk` 13.6.5 and
-    `AspireUseCliBundle=false`, so they build against the NuGet-delivered DCP and dashboard packages
-    (`Aspire.Dashboard.Sdk.<rid>` / `Aspire.Hosting.Orchestration.<rid>`) and need no Aspire CLI. Do not
-    change that: resolving a bundle mid-build runs a network install once per AppHost, and the two race
-    on the NuGet cache and fail with ASPIRE009 — the failure that broke the release pipeline.
-  - `Example.AppHost17` / `Example.ManualAppHost17` use `Microsoft.NET.Sdk` plus
-    `Aspire.Hosting.AppHost` 17 and `AddDotnetProject`. ASPIRE013 makes the Aspire CLI bundle a hard
-    build requirement for a C# AppHost. PR validation enables the shared workflow's `aspire-cli` input,
-    which installs `Aspire.Cli` from `.config/aspire-version` and runs `aspire setup` before the build;
-    the release pipeline cannot call a reusable workflow (Trusted Publishing checks the
-    `job_workflow_ref` claim against `release.yml`), so it installs the same pinned CLI inline. Do not set
-    `AspireUseCliBundle=false` on these.
+- **One example family (Aspire 17 only).** `Example.AppHost` / `Example.ManualAppHost` use
+  `Microsoft.NET.Sdk` plus `Aspire.Hosting.AppHost` 17 and `AddDotnetProject`. ASPIRE013 makes the Aspire
+  CLI bundle a hard build requirement for a C# AppHost. PR validation enables the shared workflow's
+  `aspire-cli` input, which installs `Aspire.Cli` from `.config/aspire-version` and runs `aspire setup`
+  before the build; the release pipeline cannot call a reusable workflow (Trusted Publishing checks the
+  `job_workflow_ref` claim against `release.yml`), so it installs the same pinned CLI inline. Do not set
+  `AspireUseCliBundle=false` on these. Aspire 13 and its `Aspire.AppHost.Sdk` / `Projects.*` /
+  `AddProject<T>` legacy form are not supported and must not be reintroduced.
 
-  `ExampleAppHostTests` guards both contracts, that each pipeline arranges the pinned CLI, and that the
-  CLI version matches `Aspire17Version`.
+  `ExampleAppHostTests` guards the example build contract, that each pipeline arranges the pinned CLI,
+  and that the CLI version matches `AspireVersion`.
 
 The skills this repository **authors** live in the root `skills/` folder — read them there, at
 `skills/<name>/SKILL.md`. Skills a *package* ships are installed into `.agents/skills/` by the skills

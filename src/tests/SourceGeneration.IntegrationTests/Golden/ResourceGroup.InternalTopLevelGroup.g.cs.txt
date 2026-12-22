@@ -58,5 +58,18 @@
 			[global::System.Runtime.CompilerServices.CompilerGenerated]
 			[global::System.CodeDom.Compiler.GeneratedCode("HostKitGenerator", "<version>")]
 			public bool ShowInDashboard { get; set; } = false;
+
+			[global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+			[global::System.Runtime.CompilerServices.CompilerGenerated]
+			[global::System.CodeDom.Compiler.GeneratedCode("HostKitGenerator", "<version>")]
+			internal void Bind(
+				global::Microsoft.Extensions.Configuration.IConfiguration configuration,
+				string sectionPath
+			)
+			{
+				if (global::Purview.Aspire.ResourceKit.ResourceKitOptionsBinding.TryParseBoolean(configuration[sectionPath + ":IsEnabled"], out var parsedIsEnabled)) this.IsEnabled = parsedIsEnabled;
+				if (global::Purview.Aspire.ResourceKit.ResourceKitOptionsBinding.TryParseEnum<global::Purview.Aspire.ResourceKit.ResourceKitMode>(configuration[sectionPath + ":Mode"], out var parsedMode)) this.Mode = parsedMode;
+				if (global::Purview.Aspire.ResourceKit.ResourceKitOptionsBinding.TryParseBoolean(configuration[sectionPath + ":ShowInDashboard"], out var parsedShowInDashboard)) this.ShowInDashboard = parsedShowInDashboard;
+			}
 		}
 	}

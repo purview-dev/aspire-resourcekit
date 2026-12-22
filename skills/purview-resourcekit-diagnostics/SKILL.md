@@ -4,7 +4,7 @@ description: >-
   Use when a Purview.Aspire.ResourceKit build reports an SG00xx or RKP00xx diagnostic - what triggered
   it, how to fix it, which rules cover parent/child hierarchies, group placement, redundant
   ResourceBuilder access and redundant BuildResource overrides, which rules block source generation and which are execution-only warnings,
-  which MSBuild errors come from ResourceKitProject/ResourceKitPath items, and why CS8618 is suppressed
+  which MSBuild errors come from ResourceKitProject/ResourceKitPath/ResourceKitName items, and why CS8618 is suppressed
   on IResourceBuilder properties.
 metadata:
   product: Purview.Aspire.ResourceKit
@@ -43,8 +43,8 @@ assigned.
 | `SG0015` | Error | Generic `ResourceDefinition<TResource>` with an explicit base. |
 | `SG0016` | Error | No Aspire resource type could be inferred or found. |
 | `SG0017` | Warning | An `IResourceBuilder<T>` property is never assigned in `BuildResource` or `ConfigureResource`. |
-| `SG0018` | Warning | A project resource kit does not add the declared project via `AddProject<T>()` or `AddDotnetProject(...)`. |
-| `SG0019` | Warning | A project resource kit's explicit base does not use `ProjectResource` or `DotnetProjectResource`. |
+| `SG0018` | Warning | A project resource kit does not add the declared project path via `AddDotnetProject(...)`. |
+| `SG0019` | Warning | A project resource kit's explicit base does not use `DotnetProjectResource`. |
 | `SG0020` | Error | An `OptionsHelper.Assign` action sets more than one property path. |
 | `SG0021` | Error | An `[InGroup<TGroup>]` type, or a group's `Parent`, is not a `[ResourceGroup]` class in this compilation. |
 | `SG0022` | Error | A resource group is its own ancestor. |
@@ -72,13 +72,14 @@ assigned.
 | `SG0044` | Info | A `BuildResource` override only calls `AddDotnetProject`/`AddViteApp`/`AddNextJsApp` with `Name` and the path, which ResourceKit generates. The code fix removes it, first moving the path into `ProjectPath`/`ResourcePath` when the attribute has none. |
 | `SG0045` | Error | A `[ResourceGroup]` class is nested in another type; it must be declared at namespace scope. |
 | `SG0046` | Error | A `[ResourceGroup]` class and its host kit are declared with different accessibility. |
+| `SG0047` | Warning | `RunScript` is set on a resource that is not an Aspire JavaScript app; the value is ignored. |
 
 `SG0018` applies only to a hand-written `BuildResource`. A `DotnetProjectResource`, `ViteAppResource` or
 `NextJsAppResource` kit that declares its path and writes no override gets the registration generated.
 
 ## Execution-only versus generation-blocking
 
-`SG0017`, `SG0018`, `SG0019`, `SG0024`, `SG0028`, `SG0042` and `SG0043` are **execution-only**. They report things that break the resource at
+`SG0017`, `SG0018`, `SG0019`, `SG0024`, `SG0028`, `SG0042`, `SG0043` and `SG0047` are **execution-only**. They report things that break the resource at
 runtime — an unset builder property, a project that is never registered, a base that cannot build a
 project — but they deliberately do **not** stop generation, and are warnings for that reason.
 
@@ -108,8 +109,8 @@ Only the Error-severity rules block generation.
 ### `SG0005` — duplicate generated property names
 
 ```csharp
-[ResourceDefinition<ProjectResource>("api", PropertyName = "Api")]
-[ResourceDefinition<ProjectResource>("admin", PropertyName = "AdminApi")]
+[ResourceDefinition<DotnetProjectResource>("api", PropertyName = "Api", ProjectPath = "../Api/Api.csproj")]
+[ResourceDefinition<DotnetProjectResource>("admin", PropertyName = "AdminApi", ProjectPath = "../Admin/Admin.csproj")]
 ```
 
 ### `SG0008` — invalid `PropertyName`
@@ -187,12 +188,15 @@ Use `Parent.AddDatabase(...)`. The "Use the resource kit directly" code fix remo
 the fix when the kit is the receiver of the next call, not when the builder is passed as an argument and the
 expected parameter type could differ.
 
-### `SG0041`–`SG0044` — declared paths
+### `SG0041`-`SG0044`, `SG0047` - declared paths and JavaScript scripts
 
 - `SG0041`: `ProjectPath` only means something on a `DotnetProjectResource`. Use `ResourcePath` for a
   JavaScript app, or remove it.
 - `SG0042`: `ProjectPath` and `ResourcePath` disagree and `ResourcePath` is used. Keep one.
 - `SG0043`: the resource type is not added by path, so `ResourcePath` is ignored. Remove it.
+- `SG0047`: `RunScript` only means something on an Aspire JavaScript app resource (`AddViteApp`,
+  `AddNextJsApp`, `AddNodeApp`, `AddBunApp`, `AddDenoApp`, `AddJavaScriptApp`). Remove it from other
+  resource types.
 - `SG0044`: the override only calls `AddDotnetProject`, `AddViteApp` or `AddNextJsApp` with `Name` and
   the path, which ResourceKit generates when the kit writes no `BuildResource`:
 
@@ -236,8 +240,8 @@ Visual Studio offers a **"Split into separate assignments"** code fix.
 
 ## MSBuild project path errors (`RKP`)
 
-`ResourceKitProject` and `ResourceKitPath` items are validated by the build before compilation, so
-these are MSBuild errors, not `SG` analyzer diagnostics:
+`ResourceKitProject`, `ResourceKitPath` and `ResourceKitName` items are validated by the build before
+compilation, so these are MSBuild errors, not `SG` analyzer diagnostics:
 
 | ID | What it means |
 | - | - |
@@ -249,8 +253,9 @@ these are MSBuild errors, not `SG` analyzer diagnostics:
 | `RKP0006` | `Kind` is set to something other than `File` or `Directory`. |
 | `RKP0007` | The project is not a C# AppHost; the generated class is C# source. |
 
-Use `ResourceKitProject` for a .NET project or app directory and `ResourceKitPath` for any other file or
-directory. The generated `AppHostProjects` constants keep their `const`-ness, so the generator can read one from
+Use `ResourceKitProject` for a .NET project or app directory, `ResourceKitPath` for any other file or
+directory, and `ResourceKitName` for a resource with no path (a container, a hosted service). The
+generated `AppHostProjects` constants keep their `const`-ness, so the generator can read one from
 `ProjectPath`/`ResourcePath`, and `SG0018` can compare it with a hand-written override.
 
 ## Related skills

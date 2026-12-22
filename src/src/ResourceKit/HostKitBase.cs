@@ -8,7 +8,7 @@ namespace Purview.Aspire.ResourceKit;
 /// Provides a base implementation for host applications composed of <see cref="IResourceKit{THostApp}"/> resources.
 /// </summary>
 /// <typeparam name="THostKit">The concrete host kit type.</typeparam>
-public abstract class HostKitBase<THostKit> : IHostKit
+public abstract class HostKitBase<THostKit> : IHostKit, IHostKitModeOverride
 	where THostKit : class, IHostKit
 {
 	// The relationship type WithParentRelationship records, and the dashboard nests by.
@@ -53,6 +53,19 @@ public abstract class HostKitBase<THostKit> : IHostKit
 	/// is disabled before it is built, so <see cref="Build"/> and <see cref="Configure"/> both skip them.
 	/// </remarks>
 	protected virtual ResourceKitMode Mode => ResourceKitMode.All;
+
+	/// <summary>
+	/// Gets an optional mode that replaces the configured mode of this host kit, every resource kit it composes
+	/// and every resource group while evaluating participation.
+	/// </summary>
+	/// <remarks>
+	/// Defaults to <see langword="null"/>, in which case each host, kit and group uses its own configured mode.
+	/// Generated host kits surface the configured <c>ModeOverride</c> option here; it is intended primarily for
+	/// tests that need to exercise resources excluded by their declared mode.
+	/// </remarks>
+	protected virtual ResourceKitMode? ModeOverride => null;
+
+	ResourceKitMode? IHostKitModeOverride.ModeOverride => ModeOverride;
 
 	/// <summary>
 	/// Adds a resource to the host kit.
@@ -334,7 +347,7 @@ public abstract class HostKitBase<THostKit> : IHostKit
 		if (!SealResources())
 			return;
 
-		var modeEnabled = Mode.IsEnabledFor(builder);
+		var modeEnabled = (ModeOverride ?? Mode).IsEnabledFor(builder);
 
 		foreach (var resource in _orderedResources)
 		{
@@ -344,7 +357,7 @@ public abstract class HostKitBase<THostKit> : IHostKit
 				ancestorsEnabled = parent is IResourceKitGating gating ? gating.EffectiveIsEnabled : parent.IsEnabled;
 			}
 
-			var groupsEnabled = GetGroups(resource).All(group => group.IsEnabledFor(builder));
+			var groupsEnabled = GetGroups(resource).All(group => IsGroupEnabled(group, builder));
 
 			if (resource is IResourceKitGating resourceGating)
 			{
@@ -383,6 +396,17 @@ public abstract class HostKitBase<THostKit> : IHostKit
 		}
 	}
 
+	bool IsGroupEnabled(ResourceKitGroup<THostKit> group, IDistributedApplicationBuilder builder)
+	{
+		for (var current = group; current is not null; current = current.Parent)
+		{
+			if (!current.IsEnabled || !(ModeOverride ?? current.Mode).IsEnabledFor(builder))
+				return false;
+		}
+
+		return true;
+	}
+
 	// A group's node is named after the group when that name is free. Aspire resource names are unique and
 	// case-insensitive, and a group is often named after something it contains (a "minder" group holding a
 	// "minder" database), so a taken name falls back to "<name>-group", then "<name>-group-2", and so on.
@@ -413,7 +437,7 @@ public abstract class HostKitBase<THostKit> : IHostKit
 		// ResourceGroups is ordered parents first, so a parent's node always exists before its children's.
 		foreach (var group in ResourceGroups)
 		{
-			if (!group.ShowInDashboard || !group.IsEnabledFor(builder) || !group.HasDashboardContent())
+			if (!group.ShowInDashboard || !IsGroupEnabled(group, builder) || !group.HasDashboardContent())
 				continue;
 
 			var node = builder

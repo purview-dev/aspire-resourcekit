@@ -128,15 +128,19 @@ partial class CodeGenEmiiter
 				//	);
 
 				writer
-					.Comment("Bind the host kit options from configuration, or create a new instance if not found.")
+					.Comment("Bind the host kit options from configuration using the generated AOT-safe binder.")
 					.Assignment("var", "optionsBuilder", assignment =>
 						assignment.MethodCallChain(
 							"builder.Services.AddOptions",
 							[],
 							chain =>
 								chain.Method(
-									"BindConfiguration",
-									arguments: [$"{context.HostKit.OptionsType}.SectionName"]
+									"Configure",
+									arguments:
+									[
+										$"(options, configuration) => options.Bind(configuration, {context.HostKit.OptionsType}.SectionName)",
+									],
+									genericArguments: [TypeLibrary.Microsoft.Extensions.Configuration.IConfiguration]
 								),
 							genericArguments: [context.HostKit.OptionsType]
 						)
@@ -148,14 +152,14 @@ partial class CodeGenEmiiter
 					.MethodCallOn("optionsBuilder", "ValidateOnStart")
 					.NewLine();
 
-				writer.Assignment("var", "hostKitOptions", assignment =>
-					assignment.MethodCallChain(
-						"builder.Configuration.GetSection",
-						[$"{context.HostKit.OptionsType}.SectionName"],
-						configure: chain =>
-							chain.Method("Get", genericArguments: [context.HostKit.OptionsType]).Postfix("?? new()")
-					)
-				);
+				writer
+					.Assignment("var", "hostKitOptions", assignment => assignment.New(context.HostKit.OptionsType, []))
+					.NewLine()
+					.MethodCallOn(
+						"hostKitOptions",
+						"Bind",
+						["builder.Configuration", $"{context.HostKit.OptionsType}.SectionName"]
+					);
 			}
 
 			writer

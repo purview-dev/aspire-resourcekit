@@ -1,38 +1,13 @@
-using System.Collections;
-using System.Globalization;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
-using System.Reflection;
-using System.Runtime.CompilerServices;
 
 namespace Purview.Aspire.ResourceKit;
 
 static class OptionsEnvironmentHelper
 {
-	static readonly HashSet<Type> LeafTypes =
-	[
-		typeof(string),
-		typeof(bool),
-		typeof(byte),
-		typeof(sbyte),
-		typeof(short),
-		typeof(ushort),
-		typeof(int),
-		typeof(uint),
-		typeof(long),
-		typeof(ulong),
-		typeof(float),
-		typeof(double),
-		typeof(decimal),
-		typeof(char),
-		typeof(Guid),
-		typeof(DateTime),
-		typeof(DateOnly),
-		typeof(TimeOnly),
-		typeof(TimeSpan),
-		typeof(DateTimeOffset),
-		typeof(Uri),
-	];
-
+	[RequiresUnreferencedCode(
+		"OptionsHelper.Environment inspects options properties by reflection. Use it from tests and tooling, or preserve the options types' metadata."
+	)]
 	internal static IReadOnlyDictionary<string, string> BuildEnvironmentVariables<TOptions>(
 		TOptions options,
 		string? sectionNameOverride = null,
@@ -47,7 +22,8 @@ static class OptionsEnvironmentHelper
 			: sectionNameOverride;
 
 		Dictionary<string, string> values = [];
-		Flatten(options, sectionName, values, [new ReferenceComparer()]);
+		foreach (var entry in OptionsInstanceFlattener.Flatten(options))
+			values[ToEnvironmentKey(Combine(sectionName, entry.Path))] = entry.Value;
 
 		if (overrides is not null)
 		{
@@ -73,67 +49,6 @@ static class OptionsEnvironmentHelper
 		return values;
 	}
 
-	static void Flatten(object? value, string path, Dictionary<string, string> values, HashSet<object> stack)
-	{
-		if (value is null)
-		{
-			values[ToEnvironmentKey(path)] = string.Empty;
-			return;
-		}
-
-		var type = value.GetType();
-		if (IsLeaf(type))
-		{
-			values[ToEnvironmentKey(path)] = ToInvariantString(value);
-			return;
-		}
-
-		if (!stack.Add(value))
-			return;
-
-		try
-		{
-			if (value is IDictionary dictionary)
-			{
-				foreach (DictionaryEntry entry in dictionary)
-					Flatten(
-						entry.Value,
-						Combine(path, Convert.ToString(entry.Key, CultureInfo.InvariantCulture) ?? string.Empty),
-						values,
-						stack
-					);
-
-				return;
-			}
-
-			if (value is IEnumerable enumerable)
-			{
-				var index = 0;
-				foreach (var item in enumerable)
-				{
-					Flatten(item, Combine(path, index.ToString(CultureInfo.InvariantCulture)), values, stack);
-					index++;
-				}
-
-				return;
-			}
-
-			foreach (
-				var property in type.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-			)
-			{
-				if (!property.CanRead || property.GetIndexParameters().Length != 0)
-					continue;
-
-				Flatten(property.GetValue(value), Combine(path, property.Name), values, stack);
-			}
-		}
-		finally
-		{
-			stack.Remove(value);
-		}
-	}
-
 	static void RemovePath(Dictionary<string, string> values, string prefix)
 	{
 		var keys = values
@@ -143,42 +58,10 @@ static class OptionsEnvironmentHelper
 			values.Remove(key);
 	}
 
-	static bool IsLeaf(Type type)
-	{
-		var underlying = Nullable.GetUnderlyingType(type);
-		if (underlying is not null)
-			type = underlying;
-
-		return LeafTypes.Contains(type) || type.IsEnum;
-	}
-
-	static string ToInvariantString(object value)
-	{
-		return value switch
-		{
-			null => string.Empty,
-			bool boolValue => boolValue ? "true" : "false",
-			DateOnly dateOnly => dateOnly.ToString("O", CultureInfo.InvariantCulture),
-			DateTime dateTime => dateTime.ToString("O", CultureInfo.InvariantCulture),
-			DateTimeOffset dateTimeOffset => dateTimeOffset.ToString("O", CultureInfo.InvariantCulture),
-			TimeOnly timeOnly => timeOnly.ToString("O", CultureInfo.InvariantCulture),
-			TimeSpan timeSpan => timeSpan.ToString(),
-			Uri uri => uri.ToString(),
-			_ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty,
-		};
-	}
-
 	static string Combine(string prefix, string segment) =>
 		string.IsNullOrEmpty(prefix) ? segment : $"{prefix}:{segment}";
 
 	static string ToEnvironmentKey(string path) => path.Replace(":", "__", StringComparison.Ordinal);
-
-	sealed class ReferenceComparer : IEqualityComparer<object>
-	{
-		public new bool Equals(object? x, object? y) => ReferenceEquals(x, y);
-
-		public int GetHashCode(object obj) => RuntimeHelpers.GetHashCode(obj);
-	}
 }
 
 sealed class OptionsEnvironmentBuilder<TOptions>(TOptions options, string? sectionNameOverride = null)
@@ -212,6 +95,9 @@ sealed class OptionsEnvironmentBuilder<TOptions>(TOptions options, string? secti
 		return this;
 	}
 
+	[RequiresUnreferencedCode(
+		"OptionsHelper.Environment inspects options properties by reflection. Use it from tests and tooling, or preserve the options types' metadata."
+	)]
 	public IReadOnlyDictionary<string, string> Build()
 	{
 		return OptionsEnvironmentHelper.BuildEnvironmentVariables(
@@ -220,5 +106,83 @@ sealed class OptionsEnvironmentBuilder<TOptions>(TOptions options, string? secti
 			_overrides,
 			_ignorePaths
 		);
+	}
+}
+
+sealed class OptionsArgumentsBuilder<TOptions>(TOptions options, string? sectionNameOverride = null)
+	: IOptionsArgumentsBuilder<TOptions>
+{
+	readonly List<Action<TOptions>> _overrides = [];
+	readonly List<string> _ignorePaths = [];
+
+	public IOptionsArgumentsBuilder<TOptions> Override(params Action<TOptions>[] assignments)
+	{
+		ArgumentNullException.ThrowIfNull(assignments);
+		if (assignments.Length == 0)
+			throw new ArgumentException("At least one assignment action is required.", nameof(assignments));
+
+		_overrides.AddRange(assignments);
+		return this;
+	}
+
+	public IOptionsArgumentsBuilder<TOptions> Ignore(params Expression<Func<TOptions, object?>>[] selectors)
+	{
+		ArgumentNullException.ThrowIfNull(selectors);
+		if (selectors.Length == 0)
+			throw new ArgumentException("At least one selector is required.", nameof(selectors));
+
+		foreach (var selector in selectors)
+		{
+			ArgumentNullException.ThrowIfNull(selector);
+			_ignorePaths.Add(OptionsHelper.PathFor(selector));
+		}
+
+		return this;
+	}
+
+	[RequiresUnreferencedCode(
+		"OptionsHelper.Arguments inspects options properties by reflection. Use it from tests and tooling, or preserve the options types' metadata."
+	)]
+	public string[] Build()
+	{
+		ArgumentNullException.ThrowIfNull(options);
+
+		var sectionName = string.IsNullOrWhiteSpace(sectionNameOverride)
+			? OptionsHelper.SectionNameFor<TOptions>()
+			: sectionNameOverride;
+
+		Dictionary<string, string> values = new(StringComparer.Ordinal);
+		foreach (var entry in OptionsInstanceFlattener.Flatten(options))
+		{
+			if (entry.IsNull)
+				continue;
+
+			values[entry.Path] = entry.Value;
+		}
+
+		foreach (var assignment in _overrides)
+		{
+			ArgumentNullException.ThrowIfNull(assignment);
+			foreach (var entry in OptionsHelper.BuildEntriesFromActions(sectionName, [assignment]))
+				values[entry.KeyPath] = entry.Value ?? string.Empty;
+		}
+
+		foreach (var memberPath in _ignorePaths)
+		{
+			ArgumentException.ThrowIfNullOrWhiteSpace(memberPath);
+			var prefix = memberPath.Replace('.', ':');
+			var keys = values
+				.Keys.Where(key => key == prefix || key.StartsWith(prefix + ":", StringComparison.Ordinal))
+				.ToArray();
+			foreach (var key in keys)
+				values.Remove(key);
+		}
+
+		return
+		[
+			.. values
+				.OrderBy(static pair => pair.Key, StringComparer.Ordinal)
+				.Select(pair => $"--{sectionName}:{pair.Key}={pair.Value}"),
+		];
 	}
 }

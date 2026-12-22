@@ -65,17 +65,17 @@ For each logical resource currently created inline in AppHost:
 Example shape:
 
 ```csharp
-[ResourceDefinition<ProjectResource>("api")]
-partial class ApiResourceKit
-{
-    protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder)
-        => builder.AddProject<Projects.Example_Service>(Name);
-}
+[ResourceDefinition<DotnetProjectResource>("api", ProjectPath = "../Api/Api.csproj")]
+partial class ApiResourceKit;
 ```
 
-#### 2.0.1) Aspire 17: migrate `AddProject` to Project V2
+For other resources, implement `BuildResource` with the original creation call.
 
-On an Aspire 17 AppHost, `AddProject<T>` is obsolete (`CS0618`) and the AppHost SDK is gone.
+#### 2.0.1) Migrate `AddProject` to Project V2
+
+Version 3.0 removed Aspire 13 support: the package targets Aspire 17, `AddProject<T>` is obsolete
+(`CS0618`), and the legacy `Projects.*` / `AddProject<T>` form reports SG0016 instead of being mapped to
+`ProjectResource`.
 
 > [!IMPORTANT]
 > **Inventory the project references before you change the SDK.** `Aspire.AppHost.Sdk` set
@@ -132,9 +132,12 @@ partial class ApiResourceKit;
   a hand-written override that SG0018 validates. A conflicting pair is SG0042 and a non-path resource is
   SG0043.
 - Declare paths through `<ResourceKitProject>` items so the attribute can use
-  `AppHostProjects.Api.Path` instead of a string literal.
-- On Aspire 13.6, keep the legacy `Projects.*` form; the package still declares the 13.6 floor.
-- Preserve the resource name. A legacy kit with no explicit name took it from the class name. Pass that
+  `AppHostProjects.Api.Path` instead of a string literal. For a resource with no path (a container,
+  a hosted service such as Postgres), record its name with `<ResourceKitName Include="postgres" />`
+  and use `AppHostProjects.Postgres.Name`.
+- Aspire 13 and the legacy `Projects.*` / `AddProject<T>` form are not supported; convert every kit to
+  `DotnetProjectResource`.
+- Preserve the resource name. A kit with no explicit name takes it from the class name. Pass that
   same name as the `ResourceKitProject` `Name`, so configuration keys, `WithReference` connection names
   and tests keep working.
 
@@ -211,7 +214,7 @@ Generated options are `sealed partial` nested types, so you can extend them with
 Resource-level extension example:
 
 ```csharp
-[ResourceDefinition<ProjectResource>("api")]
+[ResourceDefinition<DotnetProjectResource>("api", ProjectPath = "../Api/Api.csproj")]
 sealed partial class ApiResourceKit
 {
   partial class ApiResourceKitOptions
@@ -313,7 +316,7 @@ Create one resource kit per owned resource or tightly-coupled group:
 ### B) Classify statements by lifecycle phase
 
 1. **Construct (Build/BuildResource)**
-   - resource creation (`AddAzureStorage`, `AddAzureSqlServer`, `AddProject`, `AddViteApp`, etc.)
+   - resource creation (`AddAzureStorage`, `AddAzureSqlServer`, `AddDotnetProject`, `AddViteApp`, etc.)
    - intrinsic publish/runtime setup (`PublishAsDockerFile`, `PublishAsAzureContainerApp`, `RunAsContainer`, `RunAsEmulator`)
    - infra shaping (`ConfigureInfrastructure(...)`, ARM SKU/TLS/MaxSize settings)
    - parameter creation used by the same resource (`AddParameter(...)`)

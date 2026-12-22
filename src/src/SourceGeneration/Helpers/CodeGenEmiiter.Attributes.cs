@@ -313,6 +313,22 @@ partial class CodeGenEmiiter
 						}
 					);
 
+				attributeBody
+					.XmlSummary(
+						"Gets or sets the run script name for an Aspire JavaScript app.",
+						"Used with a JavaScript app resource added by path. When omitted, Vite and Next.js use their default 'dev' script and Node, Bun and Deno require a hand-written BuildResource."
+					)
+					.Property(
+						new(
+							"RunScript",
+							TypeLibrary.System.String.MakeNullable(attributeBody),
+							TypeDeclarationAccessibility.Public
+						)
+						{
+							IsInitOnly = true,
+						}
+					);
+
 				AddModeProperty(attributeBody);
 			}
 		);

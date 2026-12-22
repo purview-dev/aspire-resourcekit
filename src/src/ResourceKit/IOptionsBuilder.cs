@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Purview.Aspire.ResourceKit;
 
 /// <summary>
@@ -11,6 +13,9 @@ public interface IOptionsBuilder
 	/// <typeparam name="TOptions">The root options type.</typeparam>
 	/// <param name="assignments">One or more property assignment actions.</param>
 	/// <returns>The same builder.</returns>
+	[RequiresUnreferencedCode(
+		"OptionsHelper.Assign inspects options properties by reflection to infer the assigned path. Use it from tests and tooling, or preserve the options types' metadata."
+	)]
 	IOptionsBuilder Assign<TOptions>(params Action<TOptions>[] assignments);
 
 	/// <summary>
@@ -20,6 +25,9 @@ public interface IOptionsBuilder
 	/// <param name="sectionName">The root section name override.</param>
 	/// <param name="assignments">One or more property assignment actions.</param>
 	/// <returns>The same builder.</returns>
+	[RequiresUnreferencedCode(
+		"OptionsHelper.Assign inspects options properties by reflection to infer the assigned path. Use it from tests and tooling, or preserve the options types' metadata."
+	)]
 	IOptionsBuilder Assign<TOptions>(string sectionName, params Action<TOptions>[] assignments);
 
 	/// <summary>

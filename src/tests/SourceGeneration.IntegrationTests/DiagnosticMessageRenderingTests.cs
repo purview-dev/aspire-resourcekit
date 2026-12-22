@@ -155,36 +155,21 @@ public partial class DiagnosticMessageRenderingTests : ResourceKitSourceGenerato
 	[Test]
 	public async Task Generate_GivenProjectKitIssues_RendersMessages(CancellationToken cancellationToken)
 	{
-		// Arrange — triggers SG0018 (different AddProject) and SG0019 (non-ProjectResource base).
+		// Arrange — triggers SG0018 (different AddDotnetProject path) and SG0019 (non-DotnetProjectResource base).
 		const string source = """
-			namespace Projects
-			{
-				public class Example_Service : global::Aspire.Hosting.IProjectMetadata
-				{
-					public string ProjectPath => "";
-					public bool SuppressBuild => true;
-				}
-
-				public class Other_Service : global::Aspire.Hosting.IProjectMetadata
-				{
-					public string ProjectPath => "";
-					public bool SuppressBuild => true;
-				}
-			}
-
 			namespace Testing
 			{
 				[HostKit]
 				partial class TestingHostKit;
 
-				[ResourceDefinition<Projects.Example_Service>]
+				[ResourceDefinition<global::Aspire.Hosting.Dotnet.DotnetProjectResource>("api", ProjectPath = "../Api/Api.csproj")]
 				sealed partial class ApiKit
 				{
-					protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder) =>
-						builder.AddProject<Projects.Other_Service>(Name);
+					protected override IResourceBuilder<global::Aspire.Hosting.Dotnet.DotnetProjectResource> BuildResource(IDistributedApplicationBuilder builder) =>
+						builder.AddDotnetProject(Name, "../Other/Other.csproj");
 				}
 
-				[ResourceDefinition<Projects.Example_Service>]
+				[ResourceDefinition<global::Aspire.Hosting.Dotnet.DotnetProjectResource>("storage", ProjectPath = "../Storage/Storage.csproj")]
 				sealed partial class StorageKit : ResourceKitBase<DefaultAspireResource>
 				{
 					protected override IResourceBuilder<DefaultAspireResource> BuildResource(IDistributedApplicationBuilder builder) =>
@@ -234,6 +219,19 @@ public partial class DiagnosticMessageRenderingTests : ResourceKitSourceGenerato
 
 		// Assert
 		await AssertMessagesRenderAsync(result);
+	}
+
+	protected override ResourceKitSourceGeneratorTestOptions OnBeforeRun(
+		IEnumerable<string> sources,
+		ResourceKitSourceGeneratorTestOptions options,
+		CancellationToken cancellationToken
+	)
+	{
+		return base.OnBeforeRun(
+			sources,
+			options.WithAdditionalAssemblyTypes(typeof(global::Aspire.Hosting.Dotnet.DotnetProjectResource)),
+			cancellationToken
+		);
 	}
 
 	static async Task AssertMessagesRenderAsync(DriverRunResult result)

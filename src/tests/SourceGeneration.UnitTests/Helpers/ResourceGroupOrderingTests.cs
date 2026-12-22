@@ -86,6 +86,7 @@ public sealed class ResourceGroupOrderingTests
 			ShowInDashboard: true,
 			Mode: null,
 			Urls: EquatableArray<UrlModel>.Empty,
+			CustomOptions: EquatableArray<OptionPropertyModel>.Empty,
 			Location: default
 		);
 }

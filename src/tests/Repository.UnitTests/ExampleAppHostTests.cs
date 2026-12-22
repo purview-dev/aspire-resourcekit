@@ -3,48 +3,17 @@ using System.Xml.Linq;
 namespace Purview.Aspire.ResourceKit.Repository;
 
 /// <summary>
-/// Holds the two example families to their build contracts. The Pre17 pair uses the legacy
-/// <c>Aspire.AppHost.Sdk</c> and deliberately stays buildable without the Aspire CLI. The Aspire 17
-/// pair uses <c>Microsoft.NET.Sdk</c> plus <c>Aspire.Hosting.AppHost</c>, which makes the CLI bundle a
-/// hard requirement (ASPIRE013), so each pipeline must arrange for the pinned CLI before it builds.
+/// Holds the Aspire 17 example AppHosts to their build contract. They use <c>Microsoft.NET.Sdk</c>
+/// plus <c>Aspire.Hosting.AppHost</c>, which makes the CLI bundle a hard requirement (ASPIRE013), so
+/// each pipeline must arrange for the pinned CLI before it builds.
 /// </summary>
 public sealed class ExampleAppHostTests
 {
 	static readonly string RepositoryRoot = RepositoryPaths.Root;
 
 	[Test]
-	[Arguments("src/src/Example.Pre17.AppHost/Example.Pre17.AppHost.csproj")]
-	[Arguments("src/src/Example.Pre17.ManualAppHost/Example.Pre17.ManualAppHost.csproj")]
-	public async Task Pre17AppHost_DoesNotOptIntoTheAspireCLIBundle(
-		string relativeProjectPath,
-		CancellationToken cancellationToken
-	)
-	{
-		// Arrange
-		cancellationToken.ThrowIfCancellationRequested();
-		var project = LoadProject(relativeProjectPath);
-
-		// Act
-		var optIns = project
-			.Descendants()
-			.Where(element => element.Name.LocalName == "AspireUseCliBundle")
-			.Select(element => element.Value.Trim())
-			.Where(value => string.Equals(value, "true", StringComparison.OrdinalIgnoreCase))
-			.ToArray();
-
-		// Assert
-		await Assert
-			.That(optIns)
-			.IsEmpty()
-			.Because(
-				$"'{relativeProjectPath}' is the pre-17, CLI-free example. It must keep "
-					+ "AspireUseCliBundle=false so dotnet build does not need a machine-global Aspire CLI."
-			);
-	}
-
-	[Test]
-	[Arguments("src/src/Example.AppHost17/Example.AppHost17.csproj")]
-	[Arguments("src/src/Example.ManualAppHost17/Example.ManualAppHost17.csproj")]
+	[Arguments("src/src/Example.AppHost/Example.AppHost.csproj")]
+	[Arguments("src/src/Example.ManualAppHost/Example.ManualAppHost.csproj")]
 	public async Task Aspire17AppHost_UsesMicrosoftNetSdkAndTheAppHostPackages(
 		string relativeProjectPath,
 		CancellationToken cancellationToken
@@ -79,7 +48,27 @@ public sealed class ExampleAppHostTests
 	}
 
 	[Test]
-	public async Task AspireCLIVersion_MatchesTheAspire17PackageVersion(CancellationToken cancellationToken)
+	public async Task Repository_DoesNotDeclarePre17ExamplesOrTheLegacyAppHostSdk(CancellationToken cancellationToken)
+	{
+		// Arrange
+		cancellationToken.ThrowIfCancellationRequested();
+		var solutionPath = Path.Combine(RepositoryRoot, "src", "ResourceKit.slnx");
+
+		// Act
+		var solution = await File.ReadAllTextAsync(solutionPath, cancellationToken);
+		var globalJson = await File.ReadAllTextAsync(Path.Combine(RepositoryRoot, "global.json"), cancellationToken);
+
+		// Assert
+		await Assert.That(solution).DoesNotContain("Pre17", StringComparison.Ordinal);
+		await Assert.That(globalJson).DoesNotContain("Aspire.AppHost.Sdk", StringComparison.Ordinal);
+		await Assert
+			.That(Directory.Exists(Path.Combine(RepositoryRoot, "src", "src", "Example.Pre17.AppHost")))
+			.IsFalse()
+			.Because("Aspire 13 is out of support; the repository targets Aspire 17 only.");
+	}
+
+	[Test]
+	public async Task AspireCLIVersion_MatchesTheAspirePackageVersion(CancellationToken cancellationToken)
 	{
 		// Arrange
 		cancellationToken.ThrowIfCancellationRequested();
@@ -89,18 +78,18 @@ public sealed class ExampleAppHostTests
 		// Act
 		var cliVersion = (await File.ReadAllTextAsync(cliVersionPath, cancellationToken)).Trim();
 		var packages = XDocument.Load(packagesPath);
-		var aspire17Version = packages
+		var aspireVersion = packages
 			.Descendants()
-			.FirstOrDefault(element => element.Name.LocalName == "Aspire17Version")
+			.FirstOrDefault(element => element.Name.LocalName == "AspireVersion")
 			?.Value.Trim();
 
 		// Assert
 		await Assert
 			.That(cliVersion)
-			.IsEqualTo(aspire17Version)
+			.IsEqualTo(aspireVersion)
 			.Because(
-				"the CLI installs from .config/aspire-version, and the 17 AppHosts resolve "
-					+ "Aspire.Hosting.AppHost at Directory.Packages.props' Aspire17Version. A mismatch builds "
+				"the CLI installs from .config/aspire-version, and the example AppHosts resolve "
+					+ "Aspire.Hosting.AppHost at Directory.Packages.props' AspireVersion. A mismatch builds "
 					+ "against a bundle the AppHost did not select."
 			);
 	}

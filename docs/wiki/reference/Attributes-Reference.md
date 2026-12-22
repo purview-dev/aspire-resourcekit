@@ -48,7 +48,7 @@ beside it, so it must be declared the same way — `public` under a `public` hos
 Marks a resource kit class that participates in generation.
 
 ```csharp
-[ResourceDefinition<ProjectResource>("api", PropertyName = "API")]
+[ResourceDefinition<DotnetProjectResource>("api", PropertyName = "API", ProjectPath = "../Api/Api.csproj")]
 partial class APIResourceKit;
 ```
 
@@ -62,30 +62,35 @@ Options:
 | `Parent` | `Type?` | `null` | The resource kit that owns this kit. Use `Parent = typeof(TParentKit)`. |
 | `ProjectPath` | `string?` | `null` | The project path for Aspire 17 Project V2 (`AddDotnetProject`). Only used with `DotnetProjectResource` (SG0041). |
 | `ResourcePath` | `string?` | `null` | The path for a resource added by path: `AddDotnetProject` or an Aspire JavaScript app (`AddViteApp`, `AddNextJsApp`, `AddNodeApp`, `AddBunApp`, `AddDenoApp`, `AddJavaScriptApp`). Other resource types report SG0043. |
+| `RunScript` | `string?` | `null` | The npm run script for an Aspire JavaScript app. Enables generated `BuildResource` for Node, Bun and Deno apps and custom Vite/Next.js scripts; other resource types report SG0047. |
 | `AspireResourceType` | generic type argument | `null` | The Aspire `IResource` type (generic style only). |
 
 `Parent` gives the child a typed `Parent` property, a parent-aware constructor, a parent-before-child build
 order, and inherited enablement. It is composition ownership, not a general dependency. See
 [Parent and child resource kits](../concepts/Hierarchies.md).
 
-`ProjectPath` selects Aspire 17 Project V2. Declare `DotnetProjectResource` as the type argument and
-the path. With no `BuildResource` override, ResourceKit generates `AddDotnetProject(builder, Name, path)`.
-SG0019 validates an explicit base.
+`ProjectPath` declares the path for Aspire 17 Project V2. Declare `DotnetProjectResource` as the type
+argument and the path. With no `BuildResource` override, ResourceKit generates
+`AddDotnetProject(builder, Name, path)`. SG0019 validates an explicit base.
 
 ```csharp
 [ResourceDefinition<DotnetProjectResource>("api", ProjectPath = "../Api/Api.csproj")]
 partial class ApiResourceKit;
 ```
 
-`ResourcePath` is the general form and works for the same .NET project plus Aspire JavaScript app
-resources. When both are set, `ResourcePath` is used and the two must agree (SG0042). A
-`ViteAppResource` or `NextJsAppResource` kit gets `AddViteApp`/`AddNextJsApp` generated with the
-default `"dev"` script. Node, Bun and Deno apps need a script path, so they keep a hand-written
-override:
+`ResourcePath` is the general form and works for the same .NET project (a `.csproj`/`.fsproj`/`.vbproj`,
+a file-based `.cs` app, or a project directory) plus Aspire JavaScript app resources. When both paths
+are set, `ResourcePath` is used and the two must agree (SG0042). A `ViteAppResource` or
+`NextJsAppResource` kit gets `AddViteApp`/`AddNextJsApp` generated with the default `"dev"` script;
+set `RunScript` to generate a different script, or for Node, Bun and Deno apps (which need the script
+argument):
 
 ```csharp
 [ResourceDefinition<ViteAppResource>("web", ResourcePath = "../../../web/packages/vite-app")]
 partial class WebResourceKit;
+
+[ResourceDefinition<NodeAppResource>("worker", ResourcePath = "../../../web/worker", RunScript = "server.js")]
+partial class WorkerResourceKit;
 ```
 
 When you write `BuildResource` yourself, ResourceKit generates nothing. SG0018 then reports an
@@ -93,8 +98,9 @@ override that doesn't add the declared path with the method the resource type su
 reports one that only repeats the call ResourceKit would generate. A `ResourcePath` on any other resource type reports
 SG0043; a `ProjectPath` on anything but `DotnetProjectResource` keeps reporting SG0041.
 
-The legacy `[ResourceDefinition<Projects.X>]` + `AddProject<T>` form is still supported, including on
-Aspire 17 where it reports `CS0618`. See [Project resources](../concepts/Project-Resources.md).
+The package targets Aspire 17; version 3.0 removed Aspire 13 support and the legacy
+`[ResourceDefinition<Projects.X>]` + `AddProject<T>` form, which now reports SG0016. See
+[Project resources](../concepts/Project-Resources.md#migrating-from-aspire-13).
 
 `Mode` accepts a named property or a constructor argument, and configuration can override it:
 
@@ -103,8 +109,8 @@ Aspire 17 where it reports `CS0618`. See [Project resources](../concepts/Project
 [ResourceDefinition<AzureKeyVaultResource>("kv", ResourceKitMode.Publish)]
 partial class KeyVaultKit;
 
-// Local-development-only, for example a documentation or diagram site.
-[ResourceDefinition<ProjectResource>(Mode = ResourceKitMode.LocalDevelopment)]
+// Local-development-only.
+[ResourceDefinition<DotnetProjectResource>(Mode = ResourceKitMode.LocalDevelopment, ProjectPath = "../DocsSite/DocsSite.csproj")]
 partial class DocsSiteKit;
 ```
 
@@ -118,26 +124,16 @@ Use `[ResourceDefinition<TResource>]` when you want the resource type declared d
 attribute.
 
 ```csharp
-[ResourceDefinition<ProjectResource>("api")]
-partial class APIResourceKit
-{
-    protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder)
-        => builder.AddProject<Projects.Example_Service>(Name);
-}
+[ResourceDefinition<DotnetProjectResource>("api", ProjectPath = "../Api/Api.csproj")]
+partial class APIResourceKit;
 ```
 
 - Do **not** declare an explicit base type on the class (SG0015).
 - The generator supplies the host-specific base in generated partial code.
 
-The type argument may be:
-
-- an Aspire resource type implementing `IResource` (used as-is), or
-- an `IProjectMetadata` type (the type accepted by `AddProject<TProject>()`), which is mapped to
-  `ProjectResource` for the generated base class;
-- `DotnetProjectResource` (Aspire 17 Project V2), used as-is, with `ProjectPath` declaring the project
-  path that `AddDotnetProject` must add.
-
-Anything else is rejected (SG0016).
+The type argument may be an Aspire resource type implementing `IResource` (used as-is), including
+`DotnetProjectResource` (Aspire 17 Project V2), with `ProjectPath` declaring the project path that
+`AddDotnetProject` must add. Anything else is rejected (SG0016).
 
 ### Non-generic attribute
 
@@ -146,10 +142,10 @@ base type.
 
 ```csharp
 [ResourceDefinition("api")]
-partial class APIResourceKit : ResourceKitBase<ProjectResource>
+partial class APIResourceKit : ResourceKitBase<DotnetProjectResource>
 {
-    protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder)
-        => builder.AddProject<Projects.Example_Service>(Name);
+    protected override IResourceBuilder<DotnetProjectResource> BuildResource(IDistributedApplicationBuilder builder)
+        => builder.AddDotnetProject(Name, "../Api/Api.csproj");
 }
 ```
 

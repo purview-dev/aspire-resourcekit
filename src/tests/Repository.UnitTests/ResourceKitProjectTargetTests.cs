@@ -1,10 +1,13 @@
 using System.Diagnostics;
 
+#pragma warning disable IDE1006 // Deconstructed tuple variables mirror the tuple element names.
+
 namespace Purview.Aspire.ResourceKit.Repository;
 
 /// <summary>
 /// Holds the <c>ResourceKitProject</c> build target to what it promises a consumer: typed, relative
-/// project paths emitted into the compilation, and a build failure when a declared path is wrong.
+/// project paths and name-only resource constants emitted into the compilation, and a build failure
+/// when a declared path is wrong.
 /// </summary>
 /// <remarks>
 /// This is deliberately an MSBuild test rather than a source-generator test. The paths come from items
@@ -33,10 +36,10 @@ public sealed class ResourceKitProjectTargetTests
 		using var fixture = CreateFixture();
 
 		// Act
-		var result = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken);
+		var (ExitCode, Output) = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken);
 
 		// Assert
-		await Assert.That(result.ExitCode).IsEqualTo(0).Because(result.Output);
+		await Assert.That(ExitCode).IsEqualTo(0).Because(Output);
 		var generated = await File.ReadAllTextAsync(
 			Path.Combine(fixture.AppHostProjectDirectory, ReadGeneratedFile(fixture.AppHostProjectDirectory)),
 			cancellationToken
@@ -66,12 +69,12 @@ public sealed class ResourceKitProjectTargetTests
 		using var fixture = CreateFixture(includeMissingPath: true);
 
 		// Act
-		var result = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken);
+		var (ExitCode, Output) = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken);
 
 		// Assert
-		await Assert.That(result.ExitCode).IsNotEqualTo(0);
+		await Assert.That(ExitCode).IsNotEqualTo(0);
 		await Assert
-			.That(result.Output.Contains("RKP0001", StringComparison.Ordinal))
+			.That(Output.Contains("RKP0001", StringComparison.Ordinal))
 			.IsTrue()
 			.Because("a wrong '../..' depth is the mistake the typed class exists to prevent");
 	}
@@ -84,10 +87,10 @@ public sealed class ResourceKitProjectTargetTests
 		using var fixture = CreateFixture(includeMissingPath: true, optionalMissingPath: true);
 
 		// Act
-		var result = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken);
+		var (ExitCode, Output) = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken);
 
 		// Assert
-		await Assert.That(result.ExitCode).IsEqualTo(0).Because(result.Output);
+		await Assert.That(ExitCode).IsEqualTo(0).Because(Output);
 	}
 
 	[Test]
@@ -98,11 +101,11 @@ public sealed class ResourceKitProjectTargetTests
 		using var fixture = CreateFixture(invalidResourceName: true);
 
 		// Act
-		var result = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken);
+		var (ExitCode, Output) = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken);
 
 		// Assert
-		await Assert.That(result.ExitCode).IsNotEqualTo(0);
-		await Assert.That(result.Output.Contains("RKP0003", StringComparison.Ordinal)).IsTrue();
+		await Assert.That(ExitCode).IsNotEqualTo(0);
+		await Assert.That(Output.Contains("RKP0003", StringComparison.Ordinal)).IsTrue();
 	}
 
 	[Test]
@@ -113,10 +116,10 @@ public sealed class ResourceKitProjectTargetTests
 		using var fixture = CreateFixture(includeResourceKitPath: true);
 
 		// Act
-		var result = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken);
+		var (ExitCode, Output) = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken);
 
 		// Assert
-		await Assert.That(result.ExitCode).IsEqualTo(0).Because(result.Output);
+		await Assert.That(ExitCode).IsEqualTo(0).Because(Output);
 		var generated = await File.ReadAllTextAsync(
 			Path.Combine(fixture.AppHostProjectDirectory, ReadGeneratedFile(fixture.AppHostProjectDirectory)),
 			cancellationToken
@@ -137,11 +140,11 @@ public sealed class ResourceKitProjectTargetTests
 		using var fixture = CreateFixture(kindMismatch: true);
 
 		// Act
-		var result = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken);
+		var (ExitCode, Output) = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken);
 
 		// Assert
-		await Assert.That(result.ExitCode).IsNotEqualTo(0);
-		await Assert.That(result.Output.Contains("RKP0005", StringComparison.Ordinal)).IsTrue();
+		await Assert.That(ExitCode).IsNotEqualTo(0);
+		await Assert.That(Output.Contains("RKP0005", StringComparison.Ordinal)).IsTrue();
 	}
 
 	[Test]
@@ -152,11 +155,11 @@ public sealed class ResourceKitProjectTargetTests
 		using var fixture = CreateFixture(invalidKind: true);
 
 		// Act
-		var result = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken);
+		var (ExitCode, Output) = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken);
 
 		// Assert
-		await Assert.That(result.ExitCode).IsNotEqualTo(0);
-		await Assert.That(result.Output.Contains("RKP0006", StringComparison.Ordinal)).IsTrue();
+		await Assert.That(ExitCode).IsNotEqualTo(0);
+		await Assert.That(Output.Contains("RKP0006", StringComparison.Ordinal)).IsTrue();
 	}
 
 	[Test]
@@ -167,11 +170,94 @@ public sealed class ResourceKitProjectTargetTests
 		using var fixture = CreateFixture(duplicateNames: true);
 
 		// Act
-		var result = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken);
+		var (ExitCode, Output) = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken);
 
 		// Assert
-		await Assert.That(result.ExitCode).IsNotEqualTo(0);
-		await Assert.That(result.Output.Contains("RKP0004", StringComparison.Ordinal)).IsTrue();
+		await Assert.That(ExitCode).IsNotEqualTo(0);
+		await Assert.That(Output.Contains("RKP0004", StringComparison.Ordinal)).IsTrue();
+	}
+
+	[Test]
+	public async Task AppHostProjects_GivenNameOnlyItem_GeneratesNameConstantWithoutPath(
+		CancellationToken cancellationToken
+	)
+	{
+		// Arrange
+		cancellationToken.ThrowIfCancellationRequested();
+		using var fixture = CreateFixture(nameOnly: true);
+
+		// Act
+		var (ExitCode, Output) = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken);
+
+		// Assert
+		await Assert.That(ExitCode).IsEqualTo(0).Because(Output);
+		var generated = await File.ReadAllTextAsync(
+			Path.Combine(fixture.AppHostProjectDirectory, ReadGeneratedFile(fixture.AppHostProjectDirectory)),
+			cancellationToken
+		);
+
+		await Assert
+			.That(generated.Contains("internal static class Postgres", StringComparison.Ordinal))
+			.IsTrue()
+			.Because("'postgres' derives the Postgres nested class name");
+		await Assert.That(generated.Contains("Name = \"postgres\";", StringComparison.Ordinal)).IsTrue();
+		await Assert
+			.That(generated.Contains("public const string Path", StringComparison.Ordinal))
+			.IsFalse()
+			.Because("a ResourceKitName item has no path to emit");
+	}
+
+	[Test]
+	public async Task AppHostProjects_GivenNameOnlyItemCollidingWithPathClass_FailsWithRkp0004(
+		CancellationToken cancellationToken
+	)
+	{
+		// Arrange
+		cancellationToken.ThrowIfCancellationRequested();
+		using var fixture = CreateFixture(extraItem: "<ResourceKitName Include=\"postgres\" ClassName=\"Api\" />");
+
+		// Act
+		var (ExitCode, Output) = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken);
+
+		// Assert
+		await Assert.That(ExitCode).IsNotEqualTo(0);
+		await Assert.That(Output.Contains("RKP0004", StringComparison.Ordinal)).IsTrue();
+	}
+
+	[Test]
+	public async Task AppHostProjects_GivenInvalidNameOnlyResourceName_FailsWithRkp0003(
+		CancellationToken cancellationToken
+	)
+	{
+		// Arrange
+		cancellationToken.ThrowIfCancellationRequested();
+		using var fixture = CreateFixture(extraItem: "<ResourceKitName Include=\"not valid\" />");
+
+		// Act
+		var (ExitCode, Output) = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken);
+
+		// Assert
+		await Assert.That(ExitCode).IsNotEqualTo(0);
+		await Assert.That(Output.Contains("RKP0003", StringComparison.Ordinal)).IsTrue();
+	}
+
+	[Test]
+	public async Task AppHostProjects_GivenInvalidNameOnlyClassName_FailsWithRkp0002(
+		CancellationToken cancellationToken
+	)
+	{
+		// Arrange
+		cancellationToken.ThrowIfCancellationRequested();
+		using var fixture = CreateFixture(
+			extraItem: "<ResourceKitName Include=\"postgres\" ClassName=\"not valid\" />"
+		);
+
+		// Act
+		var (ExitCode, Output) = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken);
+
+		// Assert
+		await Assert.That(ExitCode).IsNotEqualTo(0);
+		await Assert.That(Output.Contains("RKP0002", StringComparison.Ordinal)).IsTrue();
 	}
 
 	[Test]
@@ -182,11 +268,28 @@ public sealed class ResourceKitProjectTargetTests
 		using var fixture = CreateFixture();
 
 		// Act — a VB/F# AppHost would otherwise receive a .cs file it cannot compile.
-		var result = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken, language: "VB");
+		var (ExitCode, Output) = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken, language: "VB");
 
 		// Assert
-		await Assert.That(result.ExitCode).IsNotEqualTo(0);
-		await Assert.That(result.Output.Contains("RKP0007", StringComparison.Ordinal)).IsTrue();
+		await Assert.That(ExitCode).IsNotEqualTo(0);
+		await Assert.That(Output.Contains("RKP0007", StringComparison.Ordinal)).IsTrue();
+	}
+
+	[Test]
+	public async Task AppHostProjects_GivenNameOnlyItemInNonCSharpProject_FailsWithRkp0007(
+		CancellationToken cancellationToken
+	)
+	{
+		// Arrange
+		cancellationToken.ThrowIfCancellationRequested();
+		using var fixture = CreateFixture(nameOnly: true);
+
+		// Act
+		var (ExitCode, Output) = await RunMsBuildAsync(fixture.AppHostProject, cancellationToken, language: "VB");
+
+		// Assert
+		await Assert.That(ExitCode).IsNotEqualTo(0);
+		await Assert.That(Output.Contains("RKP0007", StringComparison.Ordinal)).IsTrue();
 	}
 
 	static Fixture CreateFixture(
@@ -196,7 +299,9 @@ public sealed class ResourceKitProjectTargetTests
 		bool includeResourceKitPath = false,
 		bool kindMismatch = false,
 		bool invalidKind = false,
-		bool duplicateNames = false
+		bool duplicateNames = false,
+		bool nameOnly = false,
+		string? extraItem = null
 	)
 	{
 		var root = Path.Combine(Path.GetTempPath(), "resourcekit-projects", Guid.NewGuid().ToString("N"));
@@ -209,7 +314,10 @@ public sealed class ResourceKitProjectTargetTests
 		Directory.CreateDirectory(viteDirectory);
 		Directory.CreateDirectory(deployDirectory);
 		File.WriteAllText(Path.Combine(serviceDirectory, "Service.csproj"), "<Project />");
-		File.WriteAllText(Path.Combine(viteDirectory, "package.json"), "{ \"name\": \"vite-app\" }");
+		File.WriteAllText(
+			Path.Combine(viteDirectory, "package.json"), /*lang=json,strict*/
+			"{ \"name\": \"vite-app\" }"
+		);
 		File.WriteAllText(Path.Combine(deployDirectory, "Dockerfile"), "FROM scratch");
 		File.WriteAllText(Path.Combine(serviceDirectory, "notes.txt"), "notes");
 
@@ -218,6 +326,11 @@ public sealed class ResourceKitProjectTargetTests
 			"<ResourceKitProject Include=\"..\\dotnet-project\\Service.csproj\" Name=\"api\" ClassName=\"Api\" />",
 			"<ResourceKitProject Include=\"..\\web\\packages\\vite-app\" />",
 		];
+		if (nameOnly)
+		{
+			items.Clear();
+			items.Add("<ResourceKitName Include=\"postgres\" />");
+		}
 		if (includeResourceKitPath)
 		{
 			items.Add(
@@ -247,6 +360,10 @@ public sealed class ResourceKitProjectTargetTests
 		if (invalidResourceName)
 		{
 			items.Add("<ResourceKitProject Include=\"..\\web\\packages\\vite-app\" Name=\"not valid\" />");
+		}
+		if (extraItem is not null)
+		{
+			items.Add(extraItem);
 		}
 
 		var project = $"""
@@ -321,3 +438,5 @@ public sealed class ResourceKitProjectTargetTests
 		}
 	}
 }
+
+#pragma warning restore IDE1006

@@ -88,7 +88,7 @@ partial class ShopHostKit
 ### Extend resource options
 
 ```csharp
-[ResourceDefinition<ProjectResource>("api")]
+[ResourceDefinition<DotnetProjectResource>("api", ProjectPath = "../Api/Api.csproj")]
 sealed partial class APIKit
 {
     partial class APIKitOptions
@@ -181,7 +181,18 @@ sealed partial class KeyVaultKit;
 ```
 
 The host `Mode` gates every resource in the host kit; a resource `Mode` gates only that resource.
-See [Enablement](concepts/Enablement.md) for the evaluation order.
+
+Host options also expose a nullable `ModeOverride`. When set, it replaces the configured mode of the
+host, every kit it composes and every group for that evaluation. It is designed primarily for tests
+that need to run a local-development-only or publish-only resource:
+
+```csharp
+_fixture.Options.ModeOverride = ResourceKitMode.Run;
+// or --ShopHostKit:ModeOverride=Run
+```
+
+It only overrides the mode gate; `IsEnabled`, ancestor disablement and `IsResourceEnabled` keep their
+meaning. See [Enablement](concepts/Enablement.md) for the evaluation order.
 
 ## `IsEnabled` vs `IsResourceEnabled(...)`
 
@@ -211,8 +222,11 @@ var args = OptionsHelper.Assign<ShopHostKit.ShopHostKitOptions>(
 ).Build();
 ```
 
-See [OptionsHelper](reference/OptionsHelper.md) for the complete API, including `PathFor`, `SectionNameFor`, and
-the `SG0020` single-property-path rule.
+If you already hold a populated options instance, `OptionsHelper.Arguments(options).Build()` flattens it
+into arguments (and `OptionsHelper.Environment(options)` into environment variables).
+
+See [OptionsHelper](reference/OptionsHelper.md) for the complete API, including `Arguments`, `PathFor`,
+`SectionNameFor`, and the `SG0020` single-property-path rule.
 
 For resource wiring, `IResourceBuilder.WithEnvironment(options)` now accepts a populated options object
 and emits environment variables using the same binder-style key convention.

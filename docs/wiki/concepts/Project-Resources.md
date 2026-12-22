@@ -1,28 +1,68 @@
 # Project resources
 
-ResourceKit supports both Aspire project resource models, with generator and analyzer validation to
-catch wiring mistakes:
+ResourceKit targets Aspire 17's Project V2 project resource model, with generator and analyzer
+validation to catch wiring mistakes:
 
-| Aspire | Registration | Declaration |
-| --- | --- | --- |
-| 17+ (Project V2) | `AddDotnetProject(name, path)`, generated from `ProjectPath` | `[ResourceDefinition<DotnetProjectResource>(ProjectPath = "...")]` |
-| 13.6 (legacy) | `AddProject<TProject>()` | `[ResourceDefinition<Projects.MyService>]` |
+| Registration | Declaration |
+| --- | --- |
+| `AddDotnetProject(name, path)`, generated from `ProjectPath` | `[ResourceDefinition<DotnetProjectResource>(ProjectPath = "...")]` |
 
-The V2 form is the one to use for an Aspire 17 AppHost. The package declares the 13.6 floor, so a 13.6
-consumer never has to reference `Aspire.Hosting.Dotnet`.
+Aspire 13 and the legacy `Projects.*` / `AddProject<T>` form are not supported (removed in version
+3.0); project kits from 2.x need [migrating](#migrating-from-aspire-13).
+
+## Migrating from Aspire 13
+
+Version 3.0 removed Aspire 13 support. An Aspire 13 AppHost and its `[ResourceDefinition<Projects.X>]` /
+`AddProject<T>` project kits no longer build:
+
+- The package declares `Aspire.Hosting` 17 as its floor, so the AppHost must target Aspire 17.
+- `[ResourceDefinition<Projects.X>]` and any generic type argument implementing `IProjectMetadata` are
+  no longer mapped to `ProjectResource`; they report **SG0016** (Error) and block generation.
+- `BuildResource` must call `AddDotnetProject`; SG0018 validates the declared `ProjectPath`, and SG0019
+  requires an explicit base to resolve to `DotnetProjectResource`.
+
+Before (2.x, Aspire 13.6):
+
+```csharp
+using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
+using Purview.Aspire.ResourceKit;
+
+[ResourceDefinition<Projects.Example_Service>("api")]
+partial class ApiResourceKit
+{
+    protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder)
+        => builder.AddProject<Projects.Example_Service>(Name);
+}
+```
+
+After (3.x, Aspire 17 Project V2):
+
+```csharp
+using Aspire.Hosting.Dotnet;
+using Purview.Aspire.ResourceKit;
+
+// BuildResource is generated as AddDotnetProject(Name, "../Example.Service/Example.Service.csproj").
+[ResourceDefinition<DotnetProjectResource>("api", ProjectPath = "../Example.Service/Example.Service.csproj")]
+partial class ApiResourceKit;
+```
+
+If registration needs more than the name and path, keep the override with return type
+`IResourceBuilder<DotnetProjectResource>` and call `builder.AddDotnetProject(Name, path)`; with the
+non-generic attribute style an explicit base must resolve to `DotnetProjectResource` (SG0019). Declare
+paths with `<ResourceKitProject>` so the attribute can use `AppHostProjects.Api.Path`; see
+[Typed paths](#typed-paths-apphostprojects).
 
 > [!WARNING]
-> **Moving to Aspire 17 drops every `Projects.*` type unless you carry the reference over.**
-> `Aspire.AppHost.Sdk` set `IsAspireProjectResource=true` on every `<ProjectReference>`, and
-> `Aspire.Hosting.AppHost` generates `Projects.<Name>` only from references that carry it. An Aspire 17
-> AppHost uses `Microsoft.NET.Sdk`, which adds no such default. A plain `<ProjectReference>` then stops
-> producing its type, and it turns into an ordinary assembly reference. Before changing the SDK, list
-> every `<ProjectReference>` not marked `IsAspireProjectResource="false"`. Convert each one to a
-> `<ResourceKitProject>` item and a `ProjectPath` (see [Typed paths](#typed-paths-apphostprojects)), or
-> keep it with `IsAspireProjectResource="true"`, `ReferenceOutputAssembly="false"` and
+> **Moving from `Aspire.AppHost.Sdk` 13.6 to `Microsoft.NET.Sdk` drops every `Projects.*` type unless
+> you carry the reference over.** `Aspire.AppHost.Sdk` set `IsAspireProjectResource=true` on every
+> `<ProjectReference>`, and `Aspire.Hosting.AppHost` generates `Projects.<Name>` only from references
+> that carry it; `Microsoft.NET.Sdk` sets no such default. Before changing the SDK, list every
+> `<ProjectReference>` that does not say `IsAspireProjectResource="false"`, record its `Include` and its
+> `Projects.*` class name, and for each one either convert it to a `<ResourceKitProject>` item plus a
+> `ProjectPath`, or keep it with `IsAspireProjectResource="true"`, `ReferenceOutputAssembly="false"` and
 > `SkipGetTargetFrameworkProperties="true"` when the registration still needs the `Projects.*` type
-> (for example `AddAzureFunctionsProject<T>`). With that metadata the legacy form still works, though
-> `AddProject<T>` reports `CS0618`.
+> (for example `AddAzureFunctionsProject<T>`).
 
 ## Aspire 17 Project V2
 
@@ -48,6 +88,20 @@ protected override IResourceBuilder<DotnetProjectResource> BuildResource(IDistri
 references and `WithEnvironment` work as they do for any other resource. Put that configuration in
 `ConfigureResource`, which leaves the generated `BuildResource` in place.
 
+`AddDotnetProject` accepts a project file (`.csproj`, `.fsproj`, `.vbproj`), a file-based C# app
+(`.cs`), or a directory containing one supported project. `ProjectPath`, `ResourcePath` and
+`ResourceKitProject` support all of these forms.
+
+The generated options for a `DotnetProjectResource` kit include Aspire 17's `ProjectResourceOptions`:
+`LaunchProfileName`, `ExcludeLaunchProfile` and `ExcludeKestrelEndpoints`, bound from configuration and
+passed to `AddDotnetProject`. This lets a test disable launch profiles or Kestrel endpoints without
+editing `launchSettings.json`.
+
+Aspire 17 also creates supporting build resources (for example `DotnetProjectBuildResource` and
+`ProjectRebuilderResource`) and JavaScript package-installer resources. They are outside the ResourceKit
+kit graph, so exclude or ignore them explicitly in dashboard or diagram tooling when you do not want
+them shown.
+
 ### Writing `BuildResource` yourself
 
 Write the override when registration needs more than the name and path, such as the `configure`
@@ -69,8 +123,7 @@ the fix first moves the path argument into `ProjectPath`, so the attribute becom
 path is stated. A literal moves as written. A constant such as `AppHostProjects.Api.Path` moves as a
 reference to that constant.
 
-The override is never generated when a base class already implements `BuildResource`, or for the
-legacy `Projects.*` form, which has no path.
+The override is never generated when a base class already implements `BuildResource`.
 
 `ProjectPath` is a named argument on both `[ResourceDefinition]` and
 `[ResourceDefinition<TResource>]`. It is a build-time declaration, not a bindable option.
@@ -97,9 +150,9 @@ but it has no path to compare.
 
 ### `ProjectPath` is V2-only (SG0041)
 
-`ProjectPath` is ignored by any resource that is not a `DotnetProjectResource`, including the legacy
-`Projects.*` form. SG0041 reports the contradiction so a path that is never used cannot look
-validated. Use `ResourcePath` for an Aspire JavaScript app; it reports SG0043 on any other resource.
+`ProjectPath` is ignored by any resource that is not a `DotnetProjectResource`. SG0041 reports the
+contradiction so a path that is never used cannot look validated. Use `ResourcePath` for an Aspire
+JavaScript app; it reports SG0043 on any other resource.
 
 ### Both paths must agree (SG0042)
 
@@ -119,73 +172,6 @@ partial class ApiResourceKit : ResourceKitBase<DotnetProjectResource>
         => builder.AddDotnetProject(Name, "../Example.Service/Example.Service.csproj");
 }
 ```
-
-## Aspire 13.6 legacy project resources
-
-Use the Aspire-generated project reference type directly in the attribute. The generator maps it to
-`ProjectResource` for the generated base class:
-
-```csharp
-using Aspire.Hosting;
-using Aspire.Hosting.ApplicationModel;
-using Purview.Aspire.ResourceKit;
-
-[ResourceDefinition<Projects.Example_Service>("api")]
-partial class ApiResourceKit
-{
-    protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder)
-        => builder.AddProject<Projects.Example_Service>(Name);
-}
-```
-
-`Projects.Example_Service` is the type generated by the Aspire SDK into the AppHost. It implements
-`IProjectMetadata` (the type accepted by `AddProject<TProject>()`). When the type argument implements
-`IProjectMetadata`, ResourceKit:
-
-- validates the resource type (rather than rejecting it),
-- maps it to `ProjectResource` for the generated base class,
-- enables the two project-specific execution-only rules below.
-
-### The declared project must be added (SG0018)
-
-`BuildResource` must register the same project it declares via `AddProject<T>()`.
-
-```csharp
-// OK
-protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder)
-    => builder.AddProject<Projects.Example_Service>(Name);
-```
-
-```csharp
-// SG0018 (warning): the declared project is never registered at runtime.
-[ResourceDefinition<Projects.Example_Service>("api")]
-partial class ApiResourceKit
-{
-    protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder)
-        => builder.AddContainer("api", "my-image");
-}
-```
-
-SG0018 is an **execution-only** warning: generation still proceeds so you can complete the override
-without losing the host kit output. At runtime the declared project is not registered, so the resource
-fails.
-
-### Explicit base must use ProjectResource (SG0019)
-
-When a legacy project resource kit declares an explicit base class (non-generic attribute style), the
-base must resolve to `ProjectResource`.
-
-```csharp
-[ResourceDefinition("api")]
-partial class ApiResourceKit : ResourceKitBase<ProjectResource>
-{
-    protected override IResourceBuilder<ProjectResource> BuildResource(IDistributedApplicationBuilder builder)
-        => builder.AddProject<Projects.Example_Service>(Name);
-}
-```
-
-If the explicit base resolves to a different resource type, SG0019 is reported (execution-only
-warning) because that base cannot build the declared project.
 
 ## JavaScript app paths (`ResourcePath`)
 
@@ -210,11 +196,14 @@ partial class WorkerResourceKit
 ```
 
 - `BuildResource` is generated for `ViteAppResource` (`AddViteApp`) and `NextJsAppResource`
-  (`AddNextJsApp`), leaving the run script at its `"dev"` default. Pass a different script, and the
-  override is yours to write. SG0044 reports an override that only repeats the generated call,
+  (`AddNextJsApp`), leaving the run script at its `"dev"` default; set `RunScript` on the attribute to
+  generate a different script. SG0044 reports an override that only repeats the generated call,
   including one that passes `"dev"` explicitly.
-- Node, Bun and Deno apps, and a kit declared against the `JavaScriptAppResource` base type, always
-  need a hand-written override.
+- Node, Bun and Deno apps are generated once `RunScript` is declared, for example
+  `[ResourceDefinition<NodeAppResource>("worker", ResourcePath = "../worker", RunScript = "server.js")]`.
+  Without `RunScript` they keep a hand-written override. A kit declared against the
+  `JavaScriptAppResource` base type always needs a hand-written override. `RunScript` on any other
+  resource type reports SG0047.
 
 - Supported methods: `AddViteApp`, `AddNextJsApp`, `AddNodeApp`, `AddBunApp`, `AddDenoApp`,
   `AddJavaScriptApp`. The path is read from the `appDirectory` parameter (or `path` /
@@ -222,14 +211,13 @@ partial class WorkerResourceKit
 - The resource type is recognised through `JavaScriptAppResource`, resolved by metadata name: a
   consumer that does not reference `Aspire.Hosting.JavaScript` is unaffected, and a `ResourcePath` on
   any other resource reports SG0043.
-- `AddProject<T>` (the legacy .NET form) has no path argument, so a `ResourcePath` there reports
-  SG0043 rather than pretending to validate it.
 
 ## Typed paths (`AppHostProjects`)
 
 Declare each path once, in the AppHost project, and the package's build target emits a typed class.
 `ResourceKitProject` declares a .NET project or app directory; `ResourceKitPath` declares any other
-file or directory:
+file or directory; `ResourceKitName` records a resource name with no path (a container, a hosted
+service) so it can be referenced as a constant too:
 
 ```xml
 <ItemGroup>
@@ -237,6 +225,7 @@ file or directory:
   <ResourceKitProject Include="..\..\..\web\packages\vite-app" Name="web" />
   <ResourceKitPath Include="..\..\deploy\Dockerfile" Name="dockerfile" Kind="File" />
   <ResourceKitPath Include="..\..\certs" Name="certs" Kind="Directory" Optional="true" />
+  <ResourceKitName Include="postgres" />
 </ItemGroup>
 ```
 
@@ -255,6 +244,11 @@ internal static class AppHostProjects
         public const string Name = "web";
         public const string Path = "../../../web/packages/vite-app";
     }
+
+    internal static class Postgres
+    {
+        public const string Name = "postgres";
+    }
 }
 ```
 
@@ -271,11 +265,14 @@ The path is declared once, in the csproj, and referenced once, on the attribute.
 the generator reads its value for the generated `BuildResource`. When you write the override yourself,
 SG0018 validates the constant just as it validates a literal.
 
-- The item's `Name` is the logical Aspire resource name and defaults to the leaf file/directory name.
-  Only letters, digits, `.`, `_` and `-` are allowed (`RKP0003`).
+- The item's `Name` is the logical Aspire resource name for a path item and defaults to the leaf
+  file/directory name. Only letters, digits, `.`, `_` and `-` are allowed (`RKP0003`).
+- `ResourceKitName` takes its resource name from `Include` (`<ResourceKitName Include="postgres" />`)
+  and emits only `Name`, never `Path`. It has no leaf to derive from, no existence check and no
+  `Kind`/`Optional` metadata.
 - `ClassName` overrides the generated nested type name, which otherwise defaults to PascalCase of `Name`
   (`dotnet-project` → `DotnetProject`). It must be a valid C# identifier (`RKP0002`), and two items
-  may not resolve to the same one (`RKP0004`).
+  may not resolve to the same one (`RKP0004`). `ResourceKitName` items take part in both checks.
 - `Kind="File"` or `Kind="Directory"` asserts the path resolves to that kind (`RKP0005`); any other
   value is `RKP0006`.
 - A relative path is emitted exactly as declared, with `/` separators, because Aspire resolves it from
@@ -291,7 +288,7 @@ SG0018 validates the constant just as it validates a literal.
 
 > [!NOTE]
 > `AppHostProjects` is emitted by an MSBuild target in `buildTransitive`, not by the Roslyn generator.
-> A source generator cannot see `ResourceKitProject`/`ResourceKitPath` items, and its own output is not
+> A source generator cannot see `ResourceKitProject`/`ResourceKitPath`/`ResourceKitName` items, and its own output is not
 > visible to the analyzer that reports SG0018. Generating the constants before `CoreCompile` keeps them
 > ordinary compilation input. Do not use assembly attributes as the declaration surface: MSBuild cannot
 > validate them, a generator cannot check the filesystem deterministically, and a generator's output is
@@ -313,8 +310,8 @@ SG0018 validates the constant just as it validates a literal.
   declared project resource type (SG0019).
 
 See [Attributes Reference](../reference/Attributes-Reference.md) for the base-type rules shared by all resources,
-and [Diagnostics](../reference/Diagnostics.md) for the `RKP` build errors reported by `ResourceKitProject` and
-`ResourceKitPath` items.
+and [Diagnostics](../reference/Diagnostics.md) for the `RKP` build errors reported by `ResourceKitProject`, `ResourceKitPath`
+and `ResourceKitName` items.
 
 ## See also
 

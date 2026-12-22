@@ -142,13 +142,38 @@ sealed record OutputContext(
 		Context.Log(level, indentation, message, args);
 }
 
+enum OptionBindingKind
+{
+	Unknown,
+	String,
+	Boolean,
+	Int32,
+	Int64,
+	Double,
+	Decimal,
+	Guid,
+	DateTime,
+	DateTimeOffset,
+	TimeSpan,
+	Uri,
+	Enum,
+}
+
+readonly record struct OptionPropertyModel(
+	string Name,
+	OptionBindingKind Kind,
+	string TypeName,
+	bool IsNullableValueType
+);
+
 readonly record struct HostKitModel(
 	TypeIdentity HostKitType,
 	TypeIdentity OptionsType,
 	TypeIdentity ResourceKitBaseType,
 	TypeDeclarationAccessibility? Accessibility,
 	string ExtensionMethodName,
-	string? Mode
+	string? Mode,
+	EquatableArray<OptionPropertyModel> CustomOptions
 )
 {
 	public bool ShouldGenerateOptions => OptionsType != TypeIdentity.Empty;
@@ -168,10 +193,12 @@ readonly record struct ResourceKitModel(
 	// The groups the kit belongs to, primary group first.
 	EquatableArray<TypeIdentity> Groups,
 	EquatableArray<UrlModel> Urls,
-	// The fully-qualified add method (for example global::Aspire.Hosting.DotnetProjectHostingExtensions.AddDotnetProject)
-	// and the declared path, when ResourceKit generates BuildResource; both null otherwise.
+	// The fully-qualified add method (for example global::Aspire.Hosting.DotnetProjectHostingExtensions.AddDotnetProject),
+	// the declared path and the optional run script, when ResourceKit generates BuildResource; null otherwise.
 	string? GeneratedBuildResourceMethod,
 	string? GeneratedBuildResourcePath,
+	string? GeneratedBuildResourceScript,
+	EquatableArray<OptionPropertyModel> CustomOptions,
 	SourceLocationModel Location
 )
 {
@@ -208,6 +235,7 @@ readonly record struct ResourceGroupModel(
 	bool ShowInDashboard,
 	string? Mode,
 	EquatableArray<UrlModel> Urls,
+	EquatableArray<OptionPropertyModel> CustomOptions,
 	// The [ResourceGroup] application, so a diagnostic discovered once the host kit is known points at it.
 	SourceLocationModel Location
 )

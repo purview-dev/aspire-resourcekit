@@ -14,3 +14,10 @@ partial class ConsumerHostKit;
 
 [ResourceDefinition<DotnetProjectResource>("api", ProjectPath = AppHostProjects.Self.Path)]
 partial class ApiKit;
+
+// Name-only ResourceKitName proof: Postgres has no path, so the packaged targets emit only its Name
+// constant, and using it here fails to compile if that constant is missing or not a const.
+internal static class DeclaredResourceNames
+{
+	internal const string Postgres = AppHostProjects.Postgres.Name;
+}

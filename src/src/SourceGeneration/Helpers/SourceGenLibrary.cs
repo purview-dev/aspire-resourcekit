@@ -330,7 +330,13 @@ static class SourceGenLibrary
 				ResourceKitBaseType: TypeLibrary.Purview.Aspire.ResourceKit.ResourceKitBase,
 				Accessibility: symbol.DeclaredAccessibility.ToTypeDeclarationAccessibility(),
 				ExtensionMethodName: data.ExtensionMethodName ?? PropertyLibrary.DefaultExtensionMethodName,
-				Mode: data.Mode
+				Mode: data.Mode,
+				CustomOptions: data.GenerateOptions
+					? ResourceKitRules.GetCustomOptionProperties(
+						symbol,
+						symbol.Name + TypeLibraryGenerator.OptionsBaseClassSuffix
+					)
+					: EquatableArray<OptionPropertyModel>.Empty
 			),
 			diagnostics
 		);
@@ -352,7 +358,7 @@ static class SourceGenLibrary
 		var isGenericResourceDefinition = matchedAttribute.Attribute.AttributeClass!.IsGenericType;
 		var propertyName = matchedAttribute.Instance.PropertyName
 			?? symbol.Name.TrimSuffix(TypeLibraryGenerator.TrimSuffixes)!;
-		var (aspireResourceType, _, _) = ResourceKitRules.ResolveResourceType(matchedAttribute, symbol);
+		var (aspireResourceType, _) = ResourceKitRules.ResolveResourceType(matchedAttribute, symbol);
 		var parent = ResourceKitRules.GetParent(symbol);
 		var generatedBuildResource = ResourceKitRules.GetGeneratedBuildResource(symbol, matchedAttribute);
 
@@ -386,6 +392,11 @@ static class SourceGenLibrary
 					? $"{method.ExtensionsType}.{method.MethodName}"
 					: null,
 				GeneratedBuildResourcePath: generatedBuildResource?.Path,
+				GeneratedBuildResourceScript: generatedBuildResource?.Script,
+				CustomOptions: ResourceKitRules.GetCustomOptionProperties(
+					symbol,
+					symbol.Name + TypeLibraryGenerator.OptionsBaseClassSuffix
+				),
 				Location: SourceLocationModel.From(
 					symbol.Locations.FirstOrDefault(static location => location.IsInSource)
 				)
@@ -423,6 +434,10 @@ static class SourceGenLibrary
 				ShowInDashboard: data.ShowInDashboard,
 				Mode: data.Mode,
 				Urls: GetUrlModels(symbol),
+				CustomOptions: ResourceKitRules.GetCustomOptionProperties(
+					symbol,
+					symbol.Name + TypeLibraryGenerator.OptionsBaseClassSuffix
+				),
 				Location: SourceLocationModel.From(
 					ResourceKitRules.GetGroupDeclarationLocation(symbol, cancellationToken)
 				)

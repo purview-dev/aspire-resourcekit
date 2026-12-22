@@ -24,8 +24,8 @@ under `src/tests`:
 | Project | Covers |
 | --- | --- |
 | `ResourceKit.UnitTests` | runtime behaviour of the kit base types, hierarchies, graph validation, run modes, real Aspire models and `OptionsHelper` |
-| `ResourceKit.IntegrationTests` | starts the Aspire 13.6 example AppHosts (`Example.Pre17.*`) and asserts against real resources |
-| `Example17.IntegrationTests` | starts the Aspire 17 example AppHosts (`Example.AppHost17`, `Example.ManualAppHost17`) |
+| `ResourceKit.IntegrationTests` | starts the Aspire 17 example AppHosts (`Example.AppHost`, `Example.ManualAppHost`) and covers custom options and the generated hierarchy model |
+| `Example.IntegrationTests` | starts the Aspire 17 example AppHosts and asserts against real resources and Project V2 |
 | `SourceGeneration.UnitTests` / `SourceGeneration.IntegrationTests` | generator output, diagnostics, suppression, code fixes, caching |
 | `Repository.UnitTests` | the repository itself: authored skills, the architecture policy and its `Purview.BuildSdk` opt-ins |
 
@@ -49,8 +49,8 @@ public sealed class ExampleAppHostFixture<TAppHost> : AspireFixture<TAppHost>
 ```csharp
 using Projects;
 
-[ClassDataSource<ExampleAppHostFixture<Example_Pre17_AppHost>>(Shared = SharedType.PerTestSession)]
-public sealed class ExampleAppHostIntegrationTests(ExampleAppHostFixture<Example_Pre17_AppHost> fixture)
+[ClassDataSource<ExampleAppHostFixture<Example_AppHost>>(Shared = SharedType.PerTestSession)]
+public sealed class ExampleAppHostIntegrationTests(ExampleAppHostFixture<Example_AppHost> fixture)
 {
     [Test]
     public async Task AppHost_WhenServicesStarted_APIIsHealthy(CancellationToken cancellationToken)
@@ -85,7 +85,7 @@ arguments to toggle resources.
 Raw strings work:
 
 ```csharp
-public sealed class CustomOptionsExampleAppHostFixture : AspireFixture<Projects.Example_Pre17_AppHost>
+public sealed class CustomOptionsExampleAppHostFixture : AspireFixture<Projects.Example_AppHost>
 {
     public const string AzureStorageName = "custom-options-azure-storage-example";
 
@@ -143,9 +143,33 @@ public async Task AppHost_WithCustomOptions_IsPassedToTheHostKit(CancellationTok
 }
 ```
 
-If you already have a populated options object, `OptionsHelper.Environment(...)` flattens it into
-configuration-style environment variables, with `Override(...)` and `Ignore(...)` to adjust before
-emission.
+If you already have a populated options object, hold it on the fixture and flatten it with
+`OptionsHelper.Arguments(...)` (for `Args`) or `OptionsHelper.Environment(...)` (for environment
+variables). Both support `Override(...)` and `Ignore(...)`:
+
+```csharp
+public sealed class ExampleAppHostFixture : AspireFixture<Projects.Example_AppHost>
+{
+    public ExampleHostKit.ExampleHostKitOptions Options { get; } = new();
+
+    protected override string[] Args =>
+    [
+        .. base.Args,
+        .. OptionsHelper.Arguments(Options).Build(),
+    ];
+}
+```
+
+Tests can then set `fixture.Options.Redis.IsEnabled = false` directly. To run a
+local-development-only kit in a non-development test host, set the host-wide override:
+
+```csharp
+fixture.Options.ModeOverride = ResourceKitMode.Run;
+```
+
+`ModeOverride` replaces the mode only; `IsEnabled`, disabled ancestors and `IsResourceEnabled` still
+apply. `OptionsHelper` is reflection-based and annotated `[RequiresUnreferencedCode]`; the generated
+AppHost path itself is AOT/trim analyzer clean.
 
 ## Unit-testing the manual pattern
 

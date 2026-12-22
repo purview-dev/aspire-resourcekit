@@ -4,11 +4,9 @@
 			.NET 10 is the published minimum; the package ships lib/net10.0 and lib/net11.0.
 
 			DefaultTargetFramework names the floor, not the whole set: Purview.BuildSdk 2.x resolves the
-			build from its curated 'Current' set (net10.0;net11.0). Every dependency is declared at the
-			.NET 10 servicing band (10.0.15 / 10.11.0), because the floor a published package declares
-			becomes the floor every consumer inherits - including a .NET 11 consumer, which can resolve
-			the net10.0 assets perfectly well. Do not add a net11-only package version merely because
-			the net11.0 leg exists.
+			build from its curated 'Current' set (net10.0;net11.0). Microsoft.Extensions.* packages
+			follow the target framework servicing band (10.x on net10.0, 11.x on net11.0), matching
+			what each framework supplies and what Aspire 17 resolves for that leg.
 		-->
 		<DefaultTargetFramework>net10.0</DefaultTargetFramework>
 		<!--

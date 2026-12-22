@@ -178,7 +178,7 @@ static class DiagnosticLibrary
 	public static readonly DiagnosticDescriptor ProjectResourceKitBaseMismatch = new(
 		id: "SG0019",
 		title: "Project resource kit base must use the declared project resource type",
-		messageFormat: "The '{0}' resource kit declares a project but its explicit base class '{1}' does not use ProjectResource or DotnetProjectResource",
+		messageFormat: "The '{0}' resource kit declares a project but its explicit base class '{1}' does not use DotnetProjectResource",
 		category: Category,
 		defaultSeverity: DiagnosticSeverity.Warning,
 		isEnabledByDefault: true,
@@ -188,11 +188,11 @@ static class DiagnosticLibrary
 	public static readonly DiagnosticDescriptor ProjectPathRequiresDotnetProjectResource = new(
 		id: "SG0041",
 		title: "ProjectPath requires a DotnetProjectResource",
-		messageFormat: "'{0}' sets ProjectPath, which is only used with [ResourceDefinition<DotnetProjectResource>] (Aspire 17+); the declared resource is '{1}'",
+		messageFormat: "'{0}' sets ProjectPath, which is only used with [ResourceDefinition<DotnetProjectResource>]; the declared resource is '{1}'",
 		category: Category,
 		defaultSeverity: DiagnosticSeverity.Warning,
 		isEnabledByDefault: true,
-		description: "ProjectPath is the Aspire 17 Project V2 declaration. A ProjectResource (AddProject<T>) or any other resource type does not use it, so the path is ignored. Use ResourcePath for a JavaScript app resource."
+		description: "ProjectPath is the Aspire Project V2 declaration. Any resource type other than DotnetProjectResource does not use it, so the path is ignored. Use ResourcePath for a JavaScript app resource."
 	);
 
 	public static readonly DiagnosticDescriptor ProjectPathAndResourcePathConflict = new(
@@ -447,5 +447,15 @@ static class DiagnosticLibrary
 		defaultSeverity: DiagnosticSeverity.Error,
 		isEnabledByDefault: true,
 		description: "A group derives from ResourceKitGroup<THostKit>, and the host kit exposes it through public members of types nested in the host kit, so the two declarations must have the same accessibility: a public group paired with an internal host kit derives from a less accessible base, and an internal group paired with a public host kit is exposed by a more accessible member."
+	);
+
+	public static readonly DiagnosticDescriptor RunScriptRequiresJavaScriptAppResource = new(
+		id: "SG0047",
+		title: "RunScript requires an Aspire JavaScript app resource",
+		messageFormat: "'{0}' sets RunScript, which is only used with an Aspire JavaScript app resource; the declared resource is '{1}'",
+		category: Category,
+		defaultSeverity: DiagnosticSeverity.Warning,
+		isEnabledByDefault: true,
+		description: "RunScript names the npm script an Aspire JavaScript app runs. Any resource type other than a JavaScript app resource does not use it, so the value is ignored."
 	);
 }

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 
 namespace Purview.Aspire.ResourceKit;
@@ -26,5 +27,8 @@ public interface IOptionsEnvironmentBuilder<TOptions>
 	/// Builds the collected entries as environment variables.
 	/// </summary>
 	/// <returns>A dictionary of environment variable names to values.</returns>
+	[RequiresUnreferencedCode(
+		"OptionsHelper.Environment inspects options properties by reflection. Use it from tests and tooling, or preserve the options types' metadata."
+	)]
 	IReadOnlyDictionary<string, string> Build();
 }

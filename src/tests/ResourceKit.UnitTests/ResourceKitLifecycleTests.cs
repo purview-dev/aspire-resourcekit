@@ -276,7 +276,85 @@ public sealed class ResourceKitLifecycleTests
 		await Assert.That(exception).IsNotNull();
 	}
 
+	[Test]
+	public async Task Build_GivenHostModeOverride_OverridesHostResourceAndGroupModes()
+	{
+		// Arrange
+		var builder = TestApplicationBuilderFactory.Create(
+			DistributedApplicationOperation.Run,
+			environmentName: "Production"
+		);
+		ModeOverrideHostKit hostApp = new(ResourceKitMode.LocalDevelopment, ResourceKitMode.Run);
+		ResourceKitGroup<ModeOverrideHostKit> group = new("group") { Mode = ResourceKitMode.Publish };
+		ModeTrackingResourceKit<ModeOverrideHostKit> resource = new(hostApp, ResourceKitMode.LocalDevelopment);
+		hostApp.AddResource(resource, group);
+
+		// Act
+		hostApp.Build(builder);
+
+		// Assert
+		await Assert.That(resource.IsEnabled).IsTrue();
+		await Assert.That(resource.BuildCalled).IsTrue();
+	}
+
+	[Test]
+	public async Task Build_GivenHostModeOverrideAndDisabledResource_LeavesResourceDisabled()
+	{
+		// Arrange
+		var builder = TestApplicationBuilderFactory.Create(
+			DistributedApplicationOperation.Run,
+			environmentName: "Production"
+		);
+		ModeOverrideHostKit hostApp = new(ResourceKitMode.LocalDevelopment, ResourceKitMode.Run);
+		ModeTrackingResourceKit<ModeOverrideHostKit> resource = new(hostApp, ResourceKitMode.LocalDevelopment)
+		{
+			IsEnabled = false,
+		};
+		hostApp.AddResource(resource);
+
+		// Act
+		hostApp.Build(builder);
+
+		// Assert
+		await Assert.That(resource.IsEnabled).IsFalse();
+		await Assert.That(resource.BuildCalled).IsFalse();
+		await Assert.That(resource.IsResourceEnabledCalled).IsFalse();
+	}
+
 	sealed class TestHostKit : HostKitBase<TestHostKit>;
+
+	sealed class ModeOverrideHostKit(ResourceKitMode mode, ResourceKitMode? modeOverride)
+		: HostKitBase<ModeOverrideHostKit>
+	{
+		protected override ResourceKitMode Mode => mode;
+
+		protected override ResourceKitMode? ModeOverride => modeOverride;
+	}
+
+	sealed class ModeTrackingResourceKit<THostKit>(THostKit hostKit, ResourceKitMode mode)
+		: ResourceKitBase<THostKit, ParameterResource>(hostKit, "test")
+		where THostKit : class, IHostKit
+	{
+		public bool IsResourceEnabledCalled { get; private set; }
+
+		public bool BuildCalled { get; private set; }
+
+		protected override ResourceKitMode Mode => mode;
+
+		protected override bool IsResourceEnabled([NotNull] IDistributedApplicationBuilder builder)
+		{
+			IsResourceEnabledCalled = true;
+			return true;
+		}
+
+		protected override IResourceBuilder<ParameterResource> BuildResource(
+			[NotNull] IDistributedApplicationBuilder builder
+		)
+		{
+			BuildCalled = true;
+			return builder.AddParameter(Name, "value", secret: false);
+		}
+	}
 
 	sealed class ModeHostKit(ResourceKitMode mode) : HostKitBase<ModeHostKit>
 	{

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Aspire.Hosting.ApplicationModel;
 
@@ -29,6 +30,9 @@ public static class IResourceBuilderExtensions
 		/// <typeparam name="TOptions">The options type.</typeparam>
 		/// <param name="options">The options instance.</param>
 		/// <returns>The <see cref="IResourceBuilder{T}"/>.</returns>
+		[RequiresUnreferencedCode(
+			"OptionsHelper.Environment inspects options properties by reflection. Use it from tests and tooling, or preserve the options types' metadata."
+		)]
 		public IResourceBuilder<T> WithEnvironment<TOptions>(TOptions options)
 		{
 			ArgumentNullException.ThrowIfNull(builder);
@@ -45,6 +49,9 @@ public static class IResourceBuilderExtensions
 		/// <param name="options">The options instance.</param>
 		/// <param name="configure">Optional builder customization.</param>
 		/// <returns>The <see cref="IResourceBuilder{T}"/>.</returns>
+		[RequiresUnreferencedCode(
+			"OptionsHelper.Environment inspects options properties by reflection. Use it from tests and tooling, or preserve the options types' metadata."
+		)]
 		public IResourceBuilder<T> WithEnvironment<TOptions>(
 			TOptions options,
 			Action<IOptionsEnvironmentBuilder<TOptions>> configure

@@ -5,6 +5,7 @@
 		<Description>Composable and test-friendly Aspire resource isolation model for local, running, and publishing modes.</Description>
 		<PackageTags>aspire;resource-kit;apphost;testing</PackageTags>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+		<IsAotCompatible>true</IsAotCompatible>
 	</PropertyGroup>
 
 	<ItemGroup>

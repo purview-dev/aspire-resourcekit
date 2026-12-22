@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
@@ -28,6 +29,9 @@ public static class OptionsHelper
 	/// <typeparam name="TOptions">The root options type.</typeparam>
 	/// <param name="assignments">One or more property assignment actions.</param>
 	/// <returns>A builder that can be extended or built.</returns>
+	[RequiresUnreferencedCode(
+		"OptionsHelper.Assign inspects options properties by reflection to infer the assigned path. Use it from tests and tooling, or preserve the options types' metadata."
+	)]
 	public static IOptionsBuilder Assign<TOptions>(params Action<TOptions>[] assignments)
 	{
 		ArgumentNullException.ThrowIfNull(assignments);
@@ -42,6 +46,9 @@ public static class OptionsHelper
 	/// <param name="sectionName">The root section name override.</param>
 	/// <param name="assignments">One or more property assignment actions.</param>
 	/// <returns>A builder that can be extended or built.</returns>
+	[RequiresUnreferencedCode(
+		"OptionsHelper.Assign inspects options properties by reflection to infer the assigned path. Use it from tests and tooling, or preserve the options types' metadata."
+	)]
 	public static IOptionsBuilder Assign<TOptions>(string sectionName, params Action<TOptions>[] assignments)
 	{
 		ArgumentNullException.ThrowIfNull(assignments);
@@ -50,11 +57,47 @@ public static class OptionsHelper
 	}
 
 	/// <summary>
+	/// Starts building command-line arguments from a populated options object.
+	/// </summary>
+	/// <typeparam name="TOptions">The root options type.</typeparam>
+	/// <param name="options">The options instance to flatten.</param>
+	/// <returns>A builder that can override or ignore values before emitting arguments.</returns>
+	[RequiresUnreferencedCode(
+		"OptionsHelper.Arguments inspects options properties by reflection. Use it from tests and tooling, or preserve the options types' metadata."
+	)]
+	public static IOptionsArgumentsBuilder<TOptions> Arguments<TOptions>(TOptions options)
+	{
+		ArgumentNullException.ThrowIfNull(options);
+
+		return new OptionsArgumentsBuilder<TOptions>(options);
+	}
+
+	/// <summary>
+	/// Starts building command-line arguments from a populated options object with an explicit root section name.
+	/// </summary>
+	/// <typeparam name="TOptions">The root options type.</typeparam>
+	/// <param name="sectionName">The root section name override.</param>
+	/// <param name="options">The options instance to flatten.</param>
+	/// <returns>A builder that can override or ignore values before emitting arguments.</returns>
+	[RequiresUnreferencedCode(
+		"OptionsHelper.Arguments inspects options properties by reflection. Use it from tests and tooling, or preserve the options types' metadata."
+	)]
+	public static IOptionsArgumentsBuilder<TOptions> Arguments<TOptions>(string sectionName, TOptions options)
+	{
+		ArgumentNullException.ThrowIfNull(options);
+
+		return new OptionsArgumentsBuilder<TOptions>(options, sectionName);
+	}
+
+	/// <summary>
 	/// Starts building environment variables from a populated options object.
 	/// </summary>
 	/// <typeparam name="TOptions">The root options type.</typeparam>
 	/// <param name="options">The options instance to flatten.</param>
 	/// <returns>A builder that can override or ignore values before emitting environment variables.</returns>
+	[RequiresUnreferencedCode(
+		"OptionsHelper.Environment inspects options properties by reflection. Use it from tests and tooling, or preserve the options types' metadata."
+	)]
 	public static IOptionsEnvironmentBuilder<TOptions> Environment<TOptions>(TOptions options)
 	{
 		return new OptionsEnvironmentBuilder<TOptions>(options);
@@ -67,6 +110,9 @@ public static class OptionsHelper
 	/// <param name="sectionName">The root section name override.</param>
 	/// <param name="options">The options instance to flatten.</param>
 	/// <returns>A builder that can override or ignore values before emitting environment variables.</returns>
+	[RequiresUnreferencedCode(
+		"OptionsHelper.Environment inspects options properties by reflection. Use it from tests and tooling, or preserve the options types' metadata."
+	)]
 	public static IOptionsEnvironmentBuilder<TOptions> Environment<TOptions>(string sectionName, TOptions options)
 	{
 		return new OptionsEnvironmentBuilder<TOptions>(options, sectionName);
@@ -120,7 +166,12 @@ public static class OptionsHelper
 	/// The <c>SectionName</c> constant when present; otherwise the type name trimmed of a known
 	/// suffix (<c>Options</c>, <c>Settings</c>, <c>Configuration</c>, <c>Config</c>); otherwise the type name.
 	/// </returns>
-	public static string SectionNameFor<TOptions>() => SectionNameFor(typeof(TOptions));
+	public static string SectionNameFor<
+		[DynamicallyAccessedMembers(
+			DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.NonPublicFields
+		)]
+			TOptions
+	>() => SectionNameFor(typeof(TOptions));
 
 	/// <summary>
 	/// Gets the configuration section name for the specified options type.
@@ -130,7 +181,12 @@ public static class OptionsHelper
 	/// The <c>SectionName</c> constant when present; otherwise the type name trimmed of a known
 	/// suffix (<c>Options</c>, <c>Settings</c>, <c>Configuration</c>, <c>Config</c>); otherwise the type name.
 	/// </returns>
-	public static string SectionNameFor(Type optionsType)
+	public static string SectionNameFor(
+		[DynamicallyAccessedMembers(
+			DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.NonPublicFields
+		)]
+			Type optionsType
+	)
 	{
 		ArgumentNullException.ThrowIfNull(optionsType);
 
@@ -172,6 +228,9 @@ public static class OptionsHelper
 		return arityMarker < 0 ? typeName : typeName[..arityMarker];
 	}
 
+	[RequiresUnreferencedCode(
+		"OptionsHelper.SectionNameFor inspects the options type for a SectionName constant by reflection."
+	)]
 	static string ResolveSectionName<TOptions>(string? sectionNameOverride)
 	{
 		if (!string.IsNullOrWhiteSpace(sectionNameOverride))
@@ -181,6 +240,9 @@ public static class OptionsHelper
 		return SectionNameFor<TOptions>();
 	}
 
+	[RequiresUnreferencedCode(
+		"OptionsHelper.Assign creates and inspects options instances by reflection to infer assigned paths."
+	)]
 	static TOptions CreateRootOptionsInstance<TOptions>()
 	{
 		var type = typeof(TOptions);
@@ -242,6 +304,9 @@ public static class OptionsHelper
 		return string.Join('.', segments);
 	}
 
+	[RequiresUnreferencedCode(
+		"OptionsHelper.Assign creates and inspects options instances by reflection to infer assigned paths."
+	)]
 	static object CreateInstance(Type type)
 	{
 		return type.IsValueType
@@ -263,6 +328,9 @@ public static class OptionsHelper
 		};
 	}
 
+	[RequiresUnreferencedCode(
+		"OptionsHelper.Assign creates and inspects options instances by reflection to infer assigned paths."
+	)]
 	static bool TryGetScalarSentinel(Type type, int seed, out object? value)
 	{
 		var underlying = Nullable.GetUnderlyingType(type);
@@ -304,8 +372,11 @@ public static class OptionsHelper
 
 		if (type.IsEnum)
 		{
-			var values = Enum.GetValues(type);
-			value = values.Length == 0 ? Activator.CreateInstance(type) : values.GetValue(seed % values.Length);
+			var values = Enum.GetValuesAsUnderlyingType(type);
+			value =
+				values.Length == 0
+					? Activator.CreateInstance(type)
+					: Enum.ToObject(type, values.GetValue(seed % values.Length)!);
 			return true;
 		}
 
@@ -456,6 +527,9 @@ public static class OptionsHelper
 		return true;
 	}
 
+	[RequiresUnreferencedCode(
+		"OptionsHelper.Assign creates and inspects options instances by reflection to infer assigned paths."
+	)]
 	static void PopulateSentinels(object root, int seed, HashSet<object> visited)
 	{
 		if (!visited.Add(root))
@@ -501,6 +575,9 @@ public static class OptionsHelper
 		}
 	}
 
+	[RequiresUnreferencedCode(
+		"OptionsHelper.Assign creates and inspects options instances by reflection to infer assigned paths."
+	)]
 	static void CollectEqualLeafPaths(
 		object? a,
 		object? b,
@@ -567,6 +644,9 @@ public static class OptionsHelper
 		}
 	}
 
+	[RequiresUnreferencedCode(
+		"OptionsHelper.Assign creates and inspects options instances by reflection to infer assigned paths."
+	)]
 	static (string Path, object? Value) InferSingleAssignment<TOptions>(Action<TOptions> assignment)
 	{
 		var a = CreateRootOptionsInstance<TOptions>();
@@ -596,7 +676,13 @@ public static class OptionsHelper
 		};
 	}
 
-	static OptionsEntry[] BuildEntriesFromActions<TOptions>(string? sectionNameOverride, Action<TOptions>[] assignments)
+	[RequiresUnreferencedCode(
+		"OptionsHelper.Assign creates and inspects options instances by reflection to infer assigned paths."
+	)]
+	internal static OptionsEntry[] BuildEntriesFromActions<TOptions>(
+		string? sectionNameOverride,
+		Action<TOptions>[] assignments
+	)
 	{
 		var resolvedSectionName = ResolveSectionName<TOptions>(sectionNameOverride);
 		var entries = new OptionsEntry[assignments.Length];
@@ -611,12 +697,15 @@ public static class OptionsHelper
 		return entries;
 	}
 
-	sealed record OptionsEntry(string SectionName, string KeyPath, string? Value);
+	internal readonly record struct OptionsEntry(string SectionName, string KeyPath, string? Value);
 
 	sealed class OptionsBuilder : IOptionsBuilder
 	{
 		readonly List<OptionsEntry> _entries = [];
 
+		[RequiresUnreferencedCode(
+			"OptionsHelper.Assign inspects options properties by reflection to infer the assigned path. Use it from tests and tooling, or preserve the options types' metadata."
+		)]
 		public IOptionsBuilder Assign<TOptions>(params Action<TOptions>[] assignments)
 		{
 			ArgumentNullException.ThrowIfNull(assignments);
@@ -628,6 +717,9 @@ public static class OptionsHelper
 			return this;
 		}
 
+		[RequiresUnreferencedCode(
+			"OptionsHelper.Assign inspects options properties by reflection to infer the assigned path. Use it from tests and tooling, or preserve the options types' metadata."
+		)]
 		public IOptionsBuilder Assign<TOptions>(string sectionName, params Action<TOptions>[] assignments)
 		{
 			ArgumentNullException.ThrowIfNull(assignments);

@@ -99,6 +99,40 @@ ResourceBuilder.WithEnvironment(OptionsHelper.Environment(Options).Build());
 `IResourceBuilder.WithEnvironment(IReadOnlyDictionary<string, string>)` applies the entries directly, so
 the keys are preserved verbatim (for example `Services__ServiceName`).
 
+## Arguments
+
+Call `Arguments(...)` to flatten a populated options object into command-line arguments, the
+counterpart of `Environment(...)` for fixtures that pass `Args`:
+
+```csharp
+var args = OptionsHelper
+    .Arguments(new ShopOptions
+    {
+        Api = new ApiOptions { Name = "api-test", Enabled = true },
+    })
+    .Override(static o => o.Api.Name = "api-prod")
+    .Ignore(static o => o.Api.Enabled)
+    .Build();
+// --Shop:Api:Name=api-prod
+```
+
+Arguments are emitted in deterministic path order. `null` values and computed get-only leaves such as
+`ResourceKitUrl.IsAbsolute` are skipped. A fixture can hold one options instance and mutate it per test
+instead of mirroring every property:
+
+```csharp
+public sealed class ShopAppHostFixture : AspireFixture<Projects.AppHost>
+{
+    public ShopHostKit.ShopHostKitOptions Options { get; } = new();
+
+    protected override string[] Args =>
+    [
+        .. base.Args,
+        .. OptionsHelper.Arguments(Options).Build(),
+    ];
+}
+```
+
 ## PathFor
 
 If you need a property path as a plain string (for example, to build keys or log config), use
@@ -138,6 +172,14 @@ rules as `Assign`:
 3. Original type name
 
 Suffix trimming works for generic types by ignoring type arguments.
+
+## AOT and trimming
+
+`OptionsHelper` is intended for integration-test fixtures, scenario toggles and CLI overrides. Its
+reflection-based entry points (`Assign`, `Arguments`, `Environment` and the interface builders) are
+annotated with `[RequiresUnreferencedCode]`; reflection-free generated option binding is used by the
+generated AppHost extension instead. `OptionsHelper.SectionNameFor` and `PathFor` remain usable without
+warnings when the options type's fields are preserved.
 
 ## TUnit.Aspire integration
 

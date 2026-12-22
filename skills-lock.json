@@ -1,264 +1,348 @@
 {
-  "version": 2,
   "skills": {
     "add-catalogue-project": {
-      "source": "purview-dev/purview-dev.github.io",
       "commit": "d5781703015417762242417d0a17fa8799053aed",
-      "sourceType": "github",
+      "computedHash": "fd7539da585809ea8e522c6d00fe8ebfead3a4dd0944c5c96a1ca0d7ce5639cd",
       "skillPath": "skills/add-catalogue-project/SKILL.md",
-      "computedHash": "fd7539da585809ea8e522c6d00fe8ebfead3a4dd0944c5c96a1ca0d7ce5639cd"
+      "source": "purview-dev/purview-dev.github.io",
+      "sourceType": "github"
     },
     "add-project-intake": {
-      "source": "purview-dev/purview-dev.github.io",
       "commit": "d5781703015417762242417d0a17fa8799053aed",
-      "sourceType": "github",
+      "computedHash": "407e6ede1873adf3e933dfb402a0536eb1bfd4c9bd587af68408ec49b1ae6604",
       "skillPath": "skills/add-project-intake/SKILL.md",
-      "computedHash": "407e6ede1873adf3e933dfb402a0536eb1bfd4c9bd587af68408ec49b1ae6604"
+      "source": "purview-dev/purview-dev.github.io",
+      "sourceType": "github"
     },
     "audit-catalogue-projects": {
-      "source": "purview-dev/purview-dev.github.io",
       "commit": "d5781703015417762242417d0a17fa8799053aed",
-      "sourceType": "github",
+      "computedHash": "9020e33be8d74bb6d4dac7012f1dc8d8c61fe0df903083eb3bb6dcff8192e67a",
       "skillPath": "skills/audit-catalogue-projects/SKILL.md",
-      "computedHash": "9020e33be8d74bb6d4dac7012f1dc8d8c61fe0df903083eb3bb6dcff8192e67a"
+      "source": "purview-dev/purview-dev.github.io",
+      "sourceType": "github"
     },
     "docs-aggregation-rules": {
-      "source": "purview-dev/purview-dev.github.io",
       "commit": "d5781703015417762242417d0a17fa8799053aed",
-      "sourceType": "github",
+      "computedHash": "ea22ef67e5fa14f6a26e2cede3e3d1da7758e6b8d5ac4b4e65f3c33bedfb6a3e",
       "skillPath": "skills/docs-aggregation-rules/SKILL.md",
-      "computedHash": "ea22ef67e5fa14f6a26e2cede3e3d1da7758e6b8d5ac4b4e65f3c33bedfb6a3e"
+      "source": "purview-dev/purview-dev.github.io",
+      "sourceType": "github"
     },
     "github-repo-metadata": {
-      "source": "purview-dev/purview-dev.github.io",
       "commit": "d5781703015417762242417d0a17fa8799053aed",
-      "sourceType": "github",
+      "computedHash": "29b2c46599846f57a15dc63d440c808e4f90f84056f73c7d1d1be2fed71ec18d",
       "skillPath": "skills/github-repo-metadata/SKILL.md",
-      "computedHash": "29b2c46599846f57a15dc63d440c808e4f90f84056f73c7d1d1be2fed71ec18d"
+      "source": "purview-dev/purview-dev.github.io",
+      "sourceType": "github"
     },
     "project-manifest-reference": {
-      "source": "purview-dev/purview-dev.github.io",
       "commit": "d5781703015417762242417d0a17fa8799053aed",
-      "sourceType": "github",
+      "computedHash": "dfbde8cf9eb8824bfddce91180eb2471c6c44c6a9946acec8408e40a830ca3d3",
       "skillPath": "skills/project-manifest-reference/SKILL.md",
-      "computedHash": "dfbde8cf9eb8824bfddce91180eb2471c6c44c6a9946acec8408e40a830ca3d3"
+      "source": "purview-dev/purview-dev.github.io",
+      "sourceType": "github"
+    },
+    "purview-architecture": {
+      "commit": "6d377c6f725807da48bbc9d4cc077764bc0a9143",
+      "computedHash": "2500e935ff2ccb350f26ebb9be321dc9f99800121aa9412fdc597f95c2c465c8",
+      "skillPath": "skills/purview-architecture/SKILL.md",
+      "source": "purview-dev/engineering-playbook",
+      "sourceType": "github"
+    },
+    "purview-architecture-testing": {
+      "commit": "6d377c6f725807da48bbc9d4cc077764bc0a9143",
+      "computedHash": "23af6d9baeb408e1e3f4034cef6539d7efa3fecb1b4da918cb539bd8dfbd5a00",
+      "skillPath": "skills/purview-architecture-testing/SKILL.md",
+      "source": "purview-dev/engineering-playbook",
+      "sourceType": "github"
     },
     "purview-build-adoption": {
-      "source": "purview-dev/build",
       "commit": "e3b3d9952f0a06065ac7b8fb1ec26d99081ea257",
-      "sourceType": "github",
+      "computedHash": "bae63fc04462cb227eac05c09d51ea3740ee606487c906f5df1ea9d673a25710",
       "skillPath": "skills/purview-build-adoption/SKILL.md",
-      "computedHash": "bae63fc04462cb227eac05c09d51ea3740ee606487c906f5df1ea9d673a25710"
+      "source": "purview-dev/build",
+      "sourceType": "github"
     },
     "purview-build-configuration": {
-      "source": "purview-dev/build",
       "commit": "e3b3d9952f0a06065ac7b8fb1ec26d99081ea257",
-      "sourceType": "github",
+      "computedHash": "1c3278a5f0891a3bdac829511bfcdf8fa8dc672a49359f4b81f273e1f33f037d",
       "skillPath": "skills/purview-build-configuration/SKILL.md",
-      "computedHash": "1c3278a5f0891a3bdac829511bfcdf8fa8dc672a49359f4b81f273e1f33f037d"
+      "source": "purview-dev/build",
+      "sourceType": "github"
     },
     "purview-build-pack-validation": {
-      "source": "purview-dev/build",
       "commit": "e3b3d9952f0a06065ac7b8fb1ec26d99081ea257",
-      "sourceType": "github",
+      "computedHash": "c95a582e6aed9ccbe9018325fc20a9d389c09e6498b8dca277053198de63e4e6",
       "skillPath": "skills/purview-build-pack-validation/SKILL.md",
-      "computedHash": "c95a582e6aed9ccbe9018325fc20a9d389c09e6498b8dca277053198de63e4e6"
+      "source": "purview-dev/build",
+      "sourceType": "github"
     },
     "purview-build-package-json": {
-      "source": "purview-dev/build",
       "commit": "e3b3d9952f0a06065ac7b8fb1ec26d99081ea257",
-      "sourceType": "github",
+      "computedHash": "f403b09ac26b5bb3f4496175e893800ea9fdc0b3053797c557c7f0c7c5748cb7",
       "skillPath": "skills/purview-build-package-json/SKILL.md",
-      "computedHash": "f403b09ac26b5bb3f4496175e893800ea9fdc0b3053797c557c7f0c7c5748cb7"
+      "source": "purview-dev/build",
+      "sourceType": "github"
     },
     "purview-build-pipeline": {
-      "source": "purview-dev/build",
       "commit": "e3b3d9952f0a06065ac7b8fb1ec26d99081ea257",
-      "sourceType": "github",
+      "computedHash": "5b5ffbb8ff5d8b6ea188b7aa2219e1e022c7cb225fc216f8085aac61010b410f",
       "skillPath": "skills/purview-build-pipeline/SKILL.md",
-      "computedHash": "5b5ffbb8ff5d8b6ea188b7aa2219e1e022c7cb225fc216f8085aac61010b410f"
+      "source": "purview-dev/build",
+      "sourceType": "github"
     },
     "purview-build-release-eligibility": {
-      "source": "purview-dev/build",
       "commit": "e3b3d9952f0a06065ac7b8fb1ec26d99081ea257",
-      "sourceType": "github",
+      "computedHash": "87b6dd650e3fe537aa041cfe3b23b3e6e3b9900dd13c957661f787dbc4cdbcb1",
       "skillPath": "skills/purview-build-release-eligibility/SKILL.md",
-      "computedHash": "87b6dd650e3fe537aa041cfe3b23b3e6e3b9900dd13c957661f787dbc4cdbcb1"
+      "source": "purview-dev/build",
+      "sourceType": "github"
     },
     "purview-buildsdk-adoption": {
-      "source": "purview-dev/build-sdk",
       "commit": "b035b675d205714f653981b76601aa9ca57dbc33",
-      "sourceType": "github",
+      "computedHash": "5380ee60e34197a8af5ba8ec32e13ef84e541d014fe143ca0d815fff30a1b758",
       "skillPath": "skills/purview-buildsdk-adoption/SKILL.md",
-      "computedHash": "5380ee60e34197a8af5ba8ec32e13ef84e541d014fe143ca0d815fff30a1b758"
+      "source": "purview-dev/build-sdk",
+      "sourceType": "github"
     },
     "purview-buildsdk-configuration": {
-      "source": "purview-dev/build-sdk",
       "commit": "b035b675d205714f653981b76601aa9ca57dbc33",
-      "sourceType": "github",
+      "computedHash": "6eb2359d0c6acba80c5ea548c28e0e4df52ea5157435ba4372fde7e42981a577",
       "skillPath": "skills/purview-buildsdk-configuration/SKILL.md",
-      "computedHash": "6eb2359d0c6acba80c5ea548c28e0e4df52ea5157435ba4372fde7e42981a577"
+      "source": "purview-dev/build-sdk",
+      "sourceType": "github"
     },
     "purview-buildsdk-docs-sync": {
-      "source": "purview-dev/build-sdk",
       "commit": "b035b675d205714f653981b76601aa9ca57dbc33",
-      "sourceType": "github",
+      "computedHash": "47b4d6dfa84623345239783f507190ee95c3500b7201fb0a9c916e488b4915a3",
       "skillPath": "skills/purview-buildsdk-docs-sync/SKILL.md",
-      "computedHash": "47b4d6dfa84623345239783f507190ee95c3500b7201fb0a9c916e488b4915a3"
+      "source": "purview-dev/build-sdk",
+      "sourceType": "github"
     },
     "purview-buildsdk-justfile": {
-      "source": "purview-dev/build-sdk",
       "commit": "b035b675d205714f653981b76601aa9ca57dbc33",
-      "sourceType": "github",
+      "computedHash": "128ef10f07dab4a6c7d50800d700f39fe2ec15090174c4ca83bfc659789e4f31",
       "skillPath": "skills/purview-buildsdk-justfile/SKILL.md",
-      "computedHash": "128ef10f07dab4a6c7d50800d700f39fe2ec15090174c4ca83bfc659789e4f31"
+      "source": "purview-dev/build-sdk",
+      "sourceType": "github"
     },
     "purview-buildsdk-msbuild-properties": {
-      "source": "purview-dev/build-sdk",
       "commit": "b035b675d205714f653981b76601aa9ca57dbc33",
-      "sourceType": "github",
+      "computedHash": "76af7d5e1d12fd159acea43d3591bb6543b7ecb8375f3cfdc2f090f28729431f",
       "skillPath": "skills/purview-buildsdk-msbuild-properties/SKILL.md",
-      "computedHash": "76af7d5e1d12fd159acea43d3591bb6543b7ecb8375f3cfdc2f090f28729431f"
+      "source": "purview-dev/build-sdk",
+      "sourceType": "github"
     },
     "purview-buildsdk-project-detection": {
-      "source": "purview-dev/build-sdk",
       "commit": "b035b675d205714f653981b76601aa9ca57dbc33",
-      "sourceType": "github",
+      "computedHash": "219f323ebd77536fa3424957798b88b89ae119cecef6d801d3101ab7981d6828",
       "skillPath": "skills/purview-buildsdk-project-detection/SKILL.md",
-      "computedHash": "219f323ebd77536fa3424957798b88b89ae119cecef6d801d3101ab7981d6828"
+      "source": "purview-dev/build-sdk",
+      "sourceType": "github"
     },
     "purview-buildsdk-project-layout": {
-      "source": "purview-dev/build-sdk",
       "commit": "b035b675d205714f653981b76601aa9ca57dbc33",
-      "sourceType": "github",
+      "computedHash": "e2df530972d850894ea3129f30041b5f0a16a067b6a6b037188f920e81d488bb",
       "skillPath": "skills/purview-buildsdk-project-layout/SKILL.md",
-      "computedHash": "e2df530972d850894ea3129f30041b5f0a16a067b6a6b037188f920e81d488bb"
+      "source": "purview-dev/build-sdk",
+      "sourceType": "github"
     },
     "purview-buildsdk-repository-review": {
-      "source": "purview-dev/build-sdk",
       "commit": "b035b675d205714f653981b76601aa9ca57dbc33",
-      "sourceType": "github",
+      "computedHash": "e09488299f61af4292be2a64c90622a826fd9a7df2640a73ddcc953216c07836",
       "skillPath": "skills/purview-buildsdk-repository-review/SKILL.md",
-      "computedHash": "e09488299f61af4292be2a64c90622a826fd9a7df2640a73ddcc953216c07836"
+      "source": "purview-dev/build-sdk",
+      "sourceType": "github"
     },
     "purview-buildsdk-settings-docs-sync": {
-      "source": "purview-dev/build-sdk",
       "commit": "b035b675d205714f653981b76601aa9ca57dbc33",
-      "sourceType": "github",
+      "computedHash": "a2a121d7b1fb97bf2e4c63ed58a20cc737f7d844a10cf30862c62bece930e3ff",
       "skillPath": "skills/purview-buildsdk-settings-docs-sync/SKILL.md",
-      "computedHash": "a2a121d7b1fb97bf2e4c63ed58a20cc737f7d844a10cf30862c62bece930e3ff"
+      "source": "purview-dev/build-sdk",
+      "sourceType": "github"
     },
     "purview-buildsdk-skill-installation": {
-      "source": "purview-dev/build-sdk",
       "commit": "b035b675d205714f653981b76601aa9ca57dbc33",
-      "sourceType": "github",
+      "computedHash": "e00f5a1b4c1ab728338c9ccbfaf59dd0c2d228be4a30149d16699b2dce86fe8e",
       "skillPath": "skills/purview-buildsdk-skill-installation/SKILL.md",
-      "computedHash": "e00f5a1b4c1ab728338c9ccbfaf59dd0c2d228be4a30149d16699b2dce86fe8e"
+      "source": "purview-dev/build-sdk",
+      "sourceType": "github"
     },
     "purview-buildsdk-skill-tests": {
-      "source": "purview-dev/build-sdk",
       "commit": "b035b675d205714f653981b76601aa9ca57dbc33",
-      "sourceType": "github",
+      "computedHash": "bfa5798b756ab0fdc174fcba98184a516135f61f5b99453fc62b042a5c3551fa",
       "skillPath": "skills/purview-buildsdk-skill-tests/SKILL.md",
-      "computedHash": "bfa5798b756ab0fdc174fcba98184a516135f61f5b99453fc62b042a5c3551fa"
+      "source": "purview-dev/build-sdk",
+      "sourceType": "github"
     },
     "purview-buildsdk-skills-layout": {
-      "source": "purview-dev/build-sdk",
       "commit": "b035b675d205714f653981b76601aa9ca57dbc33",
-      "sourceType": "github",
+      "computedHash": "1067c53b6011c601c6a4b702ba327c461372c4fa3f6b36af746c0d10171c717d",
       "skillPath": "skills/purview-buildsdk-skills-layout/SKILL.md",
-      "computedHash": "1067c53b6011c601c6a4b702ba327c461372c4fa3f6b36af746c0d10171c717d"
+      "source": "purview-dev/build-sdk",
+      "sourceType": "github"
     },
     "purview-buildsdk-testing": {
-      "source": "purview-dev/build-sdk",
       "commit": "b035b675d205714f653981b76601aa9ca57dbc33",
-      "sourceType": "github",
+      "computedHash": "5faaf12203c835f1af452137304feed6b99c5e94d7fb1e628ba0b304751914f9",
       "skillPath": "skills/purview-buildsdk-testing/SKILL.md",
-      "computedHash": "5faaf12203c835f1af452137304feed6b99c5e94d7fb1e628ba0b304751914f9"
+      "source": "purview-dev/build-sdk",
+      "sourceType": "github"
+    },
+    "purview-central-package-management": {
+      "commit": "6d377c6f725807da48bbc9d4cc077764bc0a9143",
+      "computedHash": "e9355e6f57553d106b843481525971db8c8060379b4fa0d8dd5323cbac1287df",
+      "skillPath": "skills/purview-central-package-management/SKILL.md",
+      "source": "purview-dev/engineering-playbook",
+      "sourceType": "github"
+    },
+    "purview-closed-sets": {
+      "commit": "6d377c6f725807da48bbc9d4cc077764bc0a9143",
+      "computedHash": "8b95ea6f1868f5f2cc3659b74a89b2d05418a5332e71ae8aa20f6206536a4236",
+      "skillPath": "skills/purview-closed-sets/SKILL.md",
+      "source": "purview-dev/engineering-playbook",
+      "sourceType": "github"
+    },
+    "purview-component-compatibility": {
+      "commit": "6d377c6f725807da48bbc9d4cc077764bc0a9143",
+      "computedHash": "db5322c6deac2881e289ba90b3c4ca708bfe5e2e63001e1061ddeb3cf7a40845",
+      "skillPath": "skills/purview-component-compatibility/SKILL.md",
+      "source": "purview-dev/engineering-playbook",
+      "sourceType": "github"
+    },
+    "purview-engineering-principles": {
+      "commit": "6d377c6f725807da48bbc9d4cc077764bc0a9143",
+      "computedHash": "6de6fe6aa14b6d72b45623d21e7c3050598d504dfa66ad8425456d1b20ed0889",
+      "skillPath": "skills/purview-engineering-principles/SKILL.md",
+      "source": "purview-dev/engineering-playbook",
+      "sourceType": "github"
+    },
+    "purview-estate-catalogue": {
+      "commit": "6d377c6f725807da48bbc9d4cc077764bc0a9143",
+      "computedHash": "6ed8b5fb012f89a33457e0a11fd92f8200b9a8b4e3ee5a0b03bb9aa118e001db",
+      "skillPath": "skills/purview-estate-catalogue/SKILL.md",
+      "source": "purview-dev/engineering-playbook",
+      "sourceType": "github"
+    },
+    "purview-org-harvest": {
+      "commit": "6d377c6f725807da48bbc9d4cc077764bc0a9143",
+      "computedHash": "e060ea217322ba11e721925eb1df7410b07f9185a6bc05c0eeea25b98ffd2e09",
+      "skillPath": "skills/purview-org-harvest/SKILL.md",
+      "source": "purview-dev/engineering-playbook",
+      "sourceType": "github"
+    },
+    "purview-persistence": {
+      "commit": "6d377c6f725807da48bbc9d4cc077764bc0a9143",
+      "computedHash": "28e92fa8bccc241ca864b6731148bd721f47699baf3a1a2ec07cce42ed650bae",
+      "skillPath": "skills/purview-persistence/SKILL.md",
+      "source": "purview-dev/engineering-playbook",
+      "sourceType": "github"
     },
     "purview-site-assessment": {
-      "source": "purview-dev/purview-dev.github.io",
       "commit": "d5781703015417762242417d0a17fa8799053aed",
-      "sourceType": "github",
+      "computedHash": "f5277c639e5beb6f781625307de26329eb91f548928cfe6aefdd37d9ddb73045",
       "skillPath": "skills/purview-site-assessment/SKILL.md",
-      "computedHash": "f5277c639e5beb6f781625307de26329eb91f548928cfe6aefdd37d9ddb73045"
+      "source": "purview-dev/purview-dev.github.io",
+      "sourceType": "github"
     },
     "purview-site-docs": {
-      "source": "purview-dev/purview-dev.github.io",
       "commit": "d5781703015417762242417d0a17fa8799053aed",
-      "sourceType": "github",
+      "computedHash": "9c1aa10adf8e6a3fe1de89f6509f88b3f76875b30574299454b9c0903c50db1a",
       "skillPath": "skills/purview-site-docs/SKILL.md",
-      "computedHash": "9c1aa10adf8e6a3fe1de89f6509f88b3f76875b30574299454b9c0903c50db1a"
+      "source": "purview-dev/purview-dev.github.io",
+      "sourceType": "github"
     },
     "purview-site-integration": {
-      "source": "purview-dev/purview-dev.github.io",
       "commit": "d5781703015417762242417d0a17fa8799053aed",
-      "sourceType": "github",
+      "computedHash": "4f79ec42946f295526a70742b1ee42be51f4a3dd3d955b2101cb87fa6a3a5bcb",
       "skillPath": "skills/purview-site-integration/SKILL.md",
-      "computedHash": "4f79ec42946f295526a70742b1ee42be51f4a3dd3d955b2101cb87fa6a3a5bcb"
+      "source": "purview-dev/purview-dev.github.io",
+      "sourceType": "github"
+    },
+    "purview-solution-blueprint": {
+      "commit": "6d377c6f725807da48bbc9d4cc077764bc0a9143",
+      "computedHash": "7359f2259a0413f24817ad177e9c961987123933c9145e84635772fe9618c163",
+      "skillPath": "skills/purview-solution-blueprint/SKILL.md",
+      "source": "purview-dev/engineering-playbook",
+      "sourceType": "github"
     },
     "purview-sourcegenerator-attribute-data-models": {
-      "source": "purview-dev/sourcegenerator-framework",
       "commit": "7f501f0add05eb0dfb78fda33034b4cde3acd9b4",
-      "sourceType": "github",
+      "computedHash": "475bf4ef2c6e5c29e02725383f97fb0aea60243c05a2d779b03533c392c6d395",
       "skillPath": "skills/purview-sourcegenerator-attribute-data-models/SKILL.md",
-      "computedHash": "475bf4ef2c6e5c29e02725383f97fb0aea60243c05a2d779b03533c392c6d395"
+      "source": "purview-dev/sourcegenerator-framework",
+      "sourceType": "github"
     },
     "purview-sourcegenerator-codewriter": {
-      "source": "purview-dev/sourcegenerator-framework",
       "commit": "7f501f0add05eb0dfb78fda33034b4cde3acd9b4",
-      "sourceType": "github",
+      "computedHash": "efc58013ff2122eb56981d482f8b66345977f235339473d5db63afca45bee198",
       "skillPath": "skills/purview-sourcegenerator-codewriter/SKILL.md",
-      "computedHash": "efc58013ff2122eb56981d482f8b66345977f235339473d5db63afca45bee198"
+      "source": "purview-dev/sourcegenerator-framework",
+      "sourceType": "github"
     },
     "purview-sourcegenerator-diagnostics": {
-      "source": "purview-dev/sourcegenerator-framework",
       "commit": "7f501f0add05eb0dfb78fda33034b4cde3acd9b4",
-      "sourceType": "github",
+      "computedHash": "751a6feac6487bb70dba6ceb9b8bfb7201bae9e3733e1634df7dea443fe4f6a1",
       "skillPath": "skills/purview-sourcegenerator-diagnostics/SKILL.md",
-      "computedHash": "751a6feac6487bb70dba6ceb9b8bfb7201bae9e3733e1634df7dea443fe4f6a1"
+      "source": "purview-dev/sourcegenerator-framework",
+      "sourceType": "github"
     },
     "purview-sourcegenerator-packaging": {
-      "source": "purview-dev/sourcegenerator-framework",
       "commit": "7f501f0add05eb0dfb78fda33034b4cde3acd9b4",
-      "sourceType": "github",
+      "computedHash": "6044272af5982bbf9750a198ca8094c17106579de36dc259712cedc166b7b2fb",
       "skillPath": "skills/purview-sourcegenerator-packaging/SKILL.md",
-      "computedHash": "6044272af5982bbf9750a198ca8094c17106579de36dc259712cedc166b7b2fb"
+      "source": "purview-dev/sourcegenerator-framework",
+      "sourceType": "github"
     },
     "purview-sourcegenerator-pipeline": {
-      "source": "purview-dev/sourcegenerator-framework",
       "commit": "7f501f0add05eb0dfb78fda33034b4cde3acd9b4",
-      "sourceType": "github",
+      "computedHash": "62835d55eab1ccf233241796d34d17bfd7b2fbe4be03424bf9a3a40d8ad2e6a7",
       "skillPath": "skills/purview-sourcegenerator-pipeline/SKILL.md",
-      "computedHash": "62835d55eab1ccf233241796d34d17bfd7b2fbe4be03424bf9a3a40d8ad2e6a7"
+      "source": "purview-dev/sourcegenerator-framework",
+      "sourceType": "github"
     },
     "purview-sourcegenerator-testing": {
-      "source": "purview-dev/sourcegenerator-framework",
       "commit": "7f501f0add05eb0dfb78fda33034b4cde3acd9b4",
-      "sourceType": "github",
+      "computedHash": "027d6eb1b63783635b9000acd72ec4c3d06e129fed742e7b71a79fe7535040ed",
       "skillPath": "skills/purview-sourcegenerator-testing/SKILL.md",
-      "computedHash": "027d6eb1b63783635b9000acd72ec4c3d06e129fed742e7b71a79fe7535040ed"
+      "source": "purview-dev/sourcegenerator-framework",
+      "sourceType": "github"
     },
     "purview-sourcegenerator-tunit-tests": {
-      "source": "purview-dev/sourcegenerator-framework",
       "commit": "7f501f0add05eb0dfb78fda33034b4cde3acd9b4",
-      "sourceType": "github",
+      "computedHash": "29f966d9331a556bc3a7d5aa8ad8fe7b1a9091557d629e9c23f65ebd14e3aee7",
       "skillPath": "skills/purview-sourcegenerator-tunit-tests/SKILL.md",
-      "computedHash": "29f966d9331a556bc3a7d5aa8ad8fe7b1a9091557d629e9c23f65ebd14e3aee7"
+      "source": "purview-dev/sourcegenerator-framework",
+      "sourceType": "github"
+    },
+    "purview-telemetry": {
+      "commit": "6d377c6f725807da48bbc9d4cc077764bc0a9143",
+      "computedHash": "f92aab10e3d2be7b24be559316537ba7d0485d0e479c67f4d5c6126f5f2fc652",
+      "skillPath": "skills/purview-telemetry/SKILL.md",
+      "source": "purview-dev/engineering-playbook",
+      "sourceType": "github"
+    },
+    "purview-testing-conventions": {
+      "commit": "6d377c6f725807da48bbc9d4cc077764bc0a9143",
+      "computedHash": "49af51782bc47453006cad75ef372ea83269cdd4e5ee18505150068efad5a206",
+      "skillPath": "skills/purview-testing-conventions/SKILL.md",
+      "source": "purview-dev/engineering-playbook",
+      "sourceType": "github"
     },
     "site-validation-loop": {
-      "source": "purview-dev/purview-dev.github.io",
       "commit": "d5781703015417762242417d0a17fa8799053aed",
-      "sourceType": "github",
+      "computedHash": "cee0c49a7737b88f2367a4a3052c19584dbf12da639cf22f110942be8fa44284",
       "skillPath": "skills/site-validation-loop/SKILL.md",
-      "computedHash": "cee0c49a7737b88f2367a4a3052c19584dbf12da639cf22f110942be8fa44284"
+      "source": "purview-dev/purview-dev.github.io",
+      "sourceType": "github"
     },
     "use-case-authoring": {
-      "source": "purview-dev/purview-dev.github.io",
       "commit": "d5781703015417762242417d0a17fa8799053aed",
-      "sourceType": "github",
+      "computedHash": "80be02ac4684ebe7bfe28aefcc87bb2682eda96f9fb5140722e6f7df16d05567",
       "skillPath": "skills/use-case-authoring/SKILL.md",
-      "computedHash": "80be02ac4684ebe7bfe28aefcc87bb2682eda96f9fb5140722e6f7df16d05567"
+      "source": "purview-dev/purview-dev.github.io",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

@@ -14,6 +14,26 @@
 
 	<Import Sdk="Purview.BuildSdk" Project="Sdk.props" />
 
+	<ItemGroup Label="Roslyn compiler toolset">
+		<!--
+			The shipped analyzer compiles against the oldest Roslyn of a supported consumer SDK
+			($(RoslynVersion)) so it loads there. The build itself uses the newer compiler toolset
+			($(RoslynToolsetVersion)) for repository sources; do not couple the two, or the analyzer
+			references a compiler newer than consumers run (CS9057).
+		-->
+		<PackageReference
+			Include="Microsoft.Net.Compilers.Toolset"
+			Version="$(RoslynToolsetVersion)"
+			PrivateAssets="all"
+			Condition="'$(ManagePackageVersionsCentrally)' != 'true' AND '$(RoslynToolsetVersion)' != ''"
+		/>
+		<PackageReference
+			Include="Microsoft.Net.Compilers.Toolset"
+			PrivateAssets="all"
+			Condition="'$(ManagePackageVersionsCentrally)' == 'true'"
+		/>
+	</ItemGroup>
+
 	<PropertyGroup Label=".NET 11 feature opt-ins">
 		<!--
 			Runtime Async is opt-in in Purview.BuildSdk 2.0.1; 2.0.0 defaulted it on. The net11.0 leg

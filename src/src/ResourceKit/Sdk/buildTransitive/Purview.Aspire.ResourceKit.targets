@@ -1,12 +1,13 @@
 <Project>
 	<!--
-		Typed AppHost project paths.
+		Typed AppHost project paths and resource names.
 
 		Declare the projects an AppHost composes by path, once, and this target emits a typed class:
 
 			<ItemGroup>
 				<ResourceKitProject Include="..\..\dotnet-project" Name="api" />
 				<ResourceKitProject Include="..\..\..\web\packages\vite-app" Name="web" />
+				<ResourceKitName Include="postgres" />
 			</ItemGroup>
 
 		→
@@ -18,6 +19,11 @@
 					public const string Name = "api";
 					public const string Path = "../../dotnet-project";
 				}
+
+				internal static class Postgres
+				{
+					public const string Name = "postgres";
+				}
 			}
 
 		The class is generated before CoreCompile, so it is part of the compilation every source
@@ -26,22 +32,24 @@
 		A Roslyn generator cannot do this job - it cannot see MSBuild items, and its own output is not
 		visible to itself.
 
-		Two item types feed the same class:
-			ResourceKitProject  a .NET project or a JavaScript app directory.
+		Three item types feed the same class:
+			ResourceKitProject  a .NET project, file-based C# app (.cs), project directory, or JavaScript app directory.
 			ResourceKitPath     any other file or directory (Dockerfile, certificate, config).
+			ResourceKitName     a resource name with no path (a container, hosted service); emits Name only.
 
-		Every item is checked for existence before CoreCompile, so a wrong '../..' depth fails the build
-		instead of producing a plausible-looking constant.
+		Every path item is checked for existence before CoreCompile, so a wrong '../..' depth fails the
+		build instead of producing a plausible-looking constant.
 
 		Paths are emitted exactly as declared (relative, with '/' separators), because AddDotnetProject,
 		AddViteApp and AddNpmApp resolve relative to the AppHost project directory. Emitting absolute
 		paths would make the generated source depend on the machine.
 
 		Item metadata:
-			Name       the logical Aspire resource name; defaults to the leaf file/directory name.
+			Name       the logical Aspire resource name for a path item; defaults to the leaf file/directory name.
 			ClassName  the generated nested type name; defaults to PascalCase of Name.
 			Optional   true skips the existence check for a path that is allowed to be absent.
 			Kind       File or Directory, when the item must resolve to that kind of path.
+		ResourceKitName takes its resource name from Include and emits only the Name constant, never Path.
 	-->
 	<PropertyGroup>
 		<ResourceKitAppHostProjectsClassName Condition="'$(ResourceKitAppHostProjectsClassName)' == ''"
@@ -63,14 +71,14 @@
 	-->
 	<Target
 		Name="_ResourceKitValidateAppHostProjectsLanguage"
-		Condition="('@(ResourceKitProject)' != '' or '@(ResourceKitPath)' != '') and '$(Language)' != 'C#'"
+		Condition="('@(ResourceKitProject)' != '' or '@(ResourceKitPath)' != '' or '@(ResourceKitName)' != '') and '$(Language)' != 'C#'"
 	>
 		<!-- AppHostProjects is C# source added to <Compile>. A VB/F# AppHost would get a .cs file it
 		     cannot compile, so fail with a clear message instead. TypeScript and Go AppHosts have no
 		     MSBuild project and never reach this target. -->
 		<Error
 			Code="RKP0007"
-			Text="ResourceKitProject/ResourceKitPath generate a C# AppHostProjects class and are only supported in a C# AppHost; this project's Language is '$(Language)'."
+			Text="ResourceKitProject/ResourceKitPath/ResourceKitName generate a C# AppHostProjects class and are only supported in a C# AppHost; this project's Language is '$(Language)'."
 		/>
 	</Target>
 
@@ -91,7 +99,7 @@
 		<Error
 			Code="RKP0001"
 			Condition="'%(_ResourceKitProjectToValidate.Optional)' != 'true' and !Exists('%(_ResourceKitProjectToValidate.CheckPath)')"
-			Text="ResourceKitProject/ResourceKitPath '%(_ResourceKitProjectToValidate.Identity)' does not exist relative to '$(MSBuildProjectDirectory)'. Fix the relative path, or set Optional=&quot;true&quot; on the item when it is allowed to be absent."
+			Text="ResourceKitProject/ResourceKitPath '%(_ResourceKitProjectToValidate.Identity)' does not exist relative to '$(MSBuildProjectDirectory)'. Declare a .csproj, a file-based C# app (.cs), a project directory, an app directory, or any other existing file or directory; fix the relative path, or set Optional=&quot;true&quot; on the item when it is allowed to be absent."
 		/>
 		<Error
 			Code="RKP0005"
@@ -114,7 +122,7 @@
 		Name="_ResourceKitGenerateAppHostProjects"
 		BeforeTargets="CoreCompile"
 		DependsOnTargets="_ResourceKitValidateAppHostProjectsLanguage;_ResourceKitValidateAppHostProjects"
-		Condition="'@(ResourceKitProject)' != '' or '@(ResourceKitPath)' != ''"
+		Condition="'@(ResourceKitProject)' != '' or '@(ResourceKitPath)' != '' or '@(ResourceKitName)' != ''"
 	>
 		<!--
 			Computed inside the target: a buildTransitive .targets file is imported before
@@ -130,44 +138,60 @@
 
 		<ItemGroup>
 			<_ResourceKitAppHostProject Include="@(ResourceKitProject)">
+				<HasPath>true</HasPath>
 				<Trimmed>$([System.Text.RegularExpressions.Regex]::Replace('%(ResourceKitProject.Identity)', '[\\/]+$', ''))</Trimmed>
 				<DeclaredName>%(ResourceKitProject.Name)</DeclaredName>
 				<DeclaredClassName>%(ResourceKitProject.ClassName)</DeclaredClassName>
 			</_ResourceKitAppHostProject>
 			<_ResourceKitAppHostProject Include="@(ResourceKitPath)">
+				<HasPath>true</HasPath>
 				<Trimmed>$([System.Text.RegularExpressions.Regex]::Replace('%(ResourceKitPath.Identity)', '[\\/]+$', ''))</Trimmed>
 				<DeclaredName>%(ResourceKitPath.Name)</DeclaredName>
 				<DeclaredClassName>%(ResourceKitPath.ClassName)</DeclaredClassName>
+			</_ResourceKitAppHostProject>
+			<_ResourceKitAppHostProject Include="@(ResourceKitName)">
+				<HasPath>false</HasPath>
+				<!-- Empty path metadata keeps unqualified %(...) expansion legal on the shared item list. -->
+				<Trimmed></Trimmed>
+				<DeclaredName></DeclaredName>
+				<PathValue></PathValue>
+				<IsFile></IsFile>
+				<Leaf></Leaf>
+				<DeclaredClassName>%(ResourceKitName.ClassName)</DeclaredClassName>
 			</_ResourceKitAppHostProject>
 		</ItemGroup>
 
 		<!-- The constant keeps the declared relative form; only the separator is normalised. -->
 		<ItemGroup>
-			<_ResourceKitAppHostProject>
+			<_ResourceKitAppHostProject Condition="'%(HasPath)' == 'true'">
 				<PathValue>$([System.Text.RegularExpressions.Regex]::Replace('%(Trimmed)', '\\', '/'))</PathValue>
 			</_ResourceKitAppHostProject>
 		</ItemGroup>
 
 		<!-- A directory keeps its whole leaf name (Example.Service); a project file drops its extension. -->
 		<ItemGroup>
-			<_ResourceKitAppHostProject>
+			<_ResourceKitAppHostProject Condition="'%(HasPath)' == 'true'">
 				<IsFile>$([System.IO.File]::Exists($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '%(PathValue)'))))</IsFile>
 			</_ResourceKitAppHostProject>
 		</ItemGroup>
 
 		<ItemGroup>
-			<_ResourceKitAppHostProject>
+			<_ResourceKitAppHostProject Condition="'%(HasPath)' == 'true'">
 				<Leaf Condition="'%(IsFile)' == 'True'"
 					>$([System.IO.Path]::GetFileNameWithoutExtension('%(PathValue)'))</Leaf>
 				<Leaf Condition="'%(IsFile)' != 'True'">$([System.IO.Path]::GetFileName('%(PathValue)'))</Leaf>
 			</_ResourceKitAppHostProject>
 		</ItemGroup>
 
-		<!-- Name metadata wins; otherwise the leaf directory/file name is the logical resource name. -->
+		<!-- Name metadata wins; otherwise the leaf directory/file name is the logical resource name.
+		     A name-only item has no path, so its Include is the resource name. -->
 		<ItemGroup>
-			<_ResourceKitAppHostProject>
+			<_ResourceKitAppHostProject Condition="'%(HasPath)' == 'true'">
 				<ResourceName Condition="'%(DeclaredName)' != ''">%(DeclaredName)</ResourceName>
 				<ResourceName Condition="'%(DeclaredName)' == ''">%(Leaf)</ResourceName>
+			</_ResourceKitAppHostProject>
+			<_ResourceKitAppHostProject Condition="'%(HasPath)' != 'true'">
+				<ResourceName>%(Identity)</ResourceName>
 			</_ResourceKitAppHostProject>
 		</ItemGroup>
 
@@ -212,13 +236,13 @@
 		<Error
 			Code="RKP0004"
 			Condition="'@(_ResourceKitAppHostProject->'%(ClassName)')' != '@(_ResourceKitAppHostProject->'%(ClassName)'->Distinct())'"
-			Text="Two ResourceKitProject/ResourceKitPath items generate the same AppHostProjects class name. Set ClassName=&quot;...&quot; on one of them."
+			Text="Two ResourceKitProject/ResourceKitPath/ResourceKitName items generate the same AppHostProjects class name. Set ClassName=&quot;...&quot; on one of them."
 		/>
 
 		<Error
 			Code="RKP0002"
 			Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(_ResourceKitAppHostProject.ClassName)', '^[A-Za-z_][A-Za-z0-9_]*$'))"
-			Text="ResourceKitProject '%(_ResourceKitAppHostProject.Identity)' needs a valid C# class name, but the derived or declared value is '%(_ResourceKitAppHostProject.ClassName)'. Set ClassName=&quot;...&quot; on the item."
+			Text="ResourceKitProject/ResourceKitPath/ResourceKitName '%(_ResourceKitAppHostProject.Identity)' needs a valid C# class name, but the derived or declared value is '%(_ResourceKitAppHostProject.ClassName)'. Set ClassName=&quot;...&quot; on the item."
 		/>
 
 		<!-- Resource names flow into Aspire and into generated string literals, so reject the characters
@@ -226,11 +250,26 @@
 		<Error
 			Code="RKP0003"
 			Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(_ResourceKitAppHostProject.ResourceName)', '[^A-Za-z0-9._-]'))"
-			Text="ResourceKitProject '%(_ResourceKitAppHostProject.Identity)' has the resource name '%(_ResourceKitAppHostProject.ResourceName)'. A resource name may contain only letters, digits, '.', '_' and '-'."
+			Text="ResourceKitProject/ResourceKitPath/ResourceKitName '%(_ResourceKitAppHostProject.Identity)' has the resource name '%(_ResourceKitAppHostProject.ResourceName)'. A resource name may contain only letters, digits, '.', '_' and '-'."
 		/>
 
+		<!-- Assume every item is name-only, then overwrite the path-template items below; this keeps
+		     the shared validation and class-name pipeline in one place. -->
 		<ItemGroup>
 			<_ResourceKitAppHostProject>
+				<Source>
+					<![CDATA[
+	/// <summary>Typed name for the '%(ResourceName)' resource.</summary>
+	[global::System.CodeDom.Compiler.GeneratedCode("Purview.Aspire.ResourceKit", null)]
+	[global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage(Justification = "Generated code.")]
+	$(ResourceKitAppHostProjectsVisibility) static class %(ClassName)
+	{
+		/// <summary>The logical Aspire resource name for '%(ResourceName)'.</summary>
+		public const string Name = "%(ResourceName)";
+	}]]>
+				</Source>
+			</_ResourceKitAppHostProject>
+			<_ResourceKitAppHostProject Condition="'%(HasPath)' == 'true'">
 				<Source>
 					<![CDATA[
 	/// <summary>Typed path to the '%(ResourceName)' project or app directory.</summary>
@@ -252,7 +291,7 @@
 			<_ResourceKitAppHostProjectsHeader Include="header">
 				<Source>
 					<![CDATA[// <auto-generated/>
-// Generated by Purview.Aspire.ResourceKit from the ResourceKitProject items in this project.
+// Generated by Purview.Aspire.ResourceKit from the ResourceKitProject, ResourceKitPath and ResourceKitName items in this project.
 // Changes are overwritten on the next build.
 
 #nullable enable]]>
@@ -271,7 +310,7 @@ namespace $(ResourceKitAppHostProjectsNamespace);]]>
 				<Source>
 					<![CDATA[
 /// <summary>
-/// Typed paths to the projects and app directories this AppHost composes.
+/// Typed resource names and paths for the resources this AppHost composes.
 /// </summary>
 [global::System.CodeDom.Compiler.GeneratedCode("Purview.Aspire.ResourceKit", null)]
 [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage(Justification = "Generated code.")]
